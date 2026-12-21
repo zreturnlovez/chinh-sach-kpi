@@ -7,190 +7,156 @@
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0a1428);--ink:light-dark(#0b1b33,#e8eefb);--mute:light-dark(#52627a,#9fb0cc);
---navy:#0b2545;--navy2:light-dark(#13315c,#0f2748);--blue:light-dark(#1d4ed8,#6ea0ff);--blue-soft:light-dark(#e8f0ff,#14284a);
---line:light-dark(#d9e2f0,#22375c);--card:light-dark(#f5f8fd,#0f1d37);--acc:#f59e0b;--acc2:#ea580c;--bad:light-dark(#b91c1c,#ff8a8a);--accsoft:light-dark(#fff4dc,#3a2a0a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--bg:#f4f6fb;--card:#fff;--ink:#0f1e36;--mute:#64748b;--line:#e3e8f2;--navy:#0b2545;--navy2:#123a6b;--blue:#2563eb;--blue2:#7c9cf5;--bsoft:#eef3ff;--acc:#f59e0b;--acc2:#ea580c;--asoft:#fff6e5;--bad:#c2410c;--lk:#f1f5f9}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,Segoe UI,Arial,sans-serif;overflow-x:clip}
-h1,h2,h3{line-height:1.15;margin:0 0 .4em}
-h2{font-size:clamp(22px,3vw,30px)}h3{font-size:18px}
-p{margin:.3em 0 .8em}
-button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 14px;min-height:44px;font-weight:600}
-button:hover{border-color:var(--blue)}
-button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
-button.acc{background:var(--acc);border-color:var(--acc);color:#1a1200}
-button.sm{min-height:36px;padding:6px 10px;font-size:14px}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Be Vietnam Pro",system-ui,Segoe UI,Arial,sans-serif}
+h1,h2,h3{margin:0;line-height:1.2}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-input,select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
-textarea{font-family:ui-monospace,Consolas,monospace;font-size:14px;min-height:220px}
-label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:4px}
-.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
-header{background:var(--navy);color:#fff;padding-block:18px 0}
-header .top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
-header h1{font-size:clamp(28px,4.4vw,46px);font-weight:800;letter-spacing:-.01em}
-header p{color:#c8d6f0;margin:0;max-width:62ch}
-header .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-header select,header button{background:#13315c;border-color:#2b4c7e;color:#fff}
-header button.on{background:var(--acc);border-color:var(--acc);color:#1a1200}
-nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
-nav a{flex:none;color:#c8d6f0;text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:600}
-nav a.cur{background:var(--bg);color:var(--ink)}
-nav a.dir{display:none}body.dir nav a.dir{display:block}
-section.view{display:none;padding-block:24px 48px}section.view.cur{display:block}
-.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:start}
-@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
-.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-fieldset{border:0;padding:0;margin:0 0 14px}
-legend{font-weight:700;font-size:15px;margin-bottom:8px;color:var(--blue)}
-.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.f2 .w{grid-column:1/-1}
-.hint{font-size:13px;color:var(--mute);margin-top:2px}
-.chk{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:500;color:var(--ink);min-height:36px}
-.chk input{width:22px;height:22px;min-height:0}
-.hide{display:none!important}
-.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.total{background:var(--navy);color:#fff;border-radius:16px;padding:20px 22px;display:grid;gap:4px}
-.total .big{font-size:clamp(34px,6vw,54px);font-weight:800;line-height:1.05}
-.total .sub{color:#c8d6f0;font-size:15px}
-.total .held{color:var(--acc);font-weight:700}
-.lines{display:grid;gap:0;margin-top:14px}
-.ln{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
-.ln b{font-variant-numeric:tabular-nums}
-.ln small{display:block;color:var(--mute);font-size:13px}
-.ln.sum{font-weight:800;border-bottom:0;font-size:18px}
-.tiers{display:grid;gap:8px;margin-top:8px}
-.tier{display:grid;grid-template-columns:8.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:14px}
-.bar{height:26px;background:var(--blue-soft);border-radius:8px;overflow:hidden;position:relative}
-.bar i{display:block;height:100%;background:var(--blue);border-radius:8px}
-.bar i.held{background:var(--acc)}
-.bar span{position:absolute;left:8px;top:3px;font-size:13px;font-weight:600;color:#fff;text-shadow:0 0 3px #0b2545,0 0 2px #0b2545}
-.tier .amt{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
-.opps{display:grid;gap:8px;margin-top:8px}
-.opp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--accsoft);border-radius:12px;padding:10px 14px}
-.opp b{color:var(--acc2);font-size:18px;white-space:nowrap}
-.opp small{display:block;color:var(--mute)}
-.err{background:light-dark(#fdecec,#3a1212);color:var(--bad);border-radius:12px;padding:12px 14px;font-weight:600}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+aside{background:linear-gradient(180deg,var(--navy),#0a1f3d);color:#dbe5f7;padding:20px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.logo{display:flex;gap:10px;align-items:center;padding:0 8px 18px}
+.logo svg{flex:none}.logo b{display:block;color:#fff;font-size:16px;letter-spacing:.02em}.logo span{font-size:12px;color:#9fb3d6}
+.navh{font-size:11px;font-weight:700;letter-spacing:.08em;color:#7f95bd;padding:10px 10px 4px}
+aside a{display:flex;gap:10px;align-items:center;color:#dbe5f7;text-decoration:none;padding:10px 12px;border-radius:10px;font-weight:600}
+aside a:hover{background:#ffffff14}aside a.cur{background:var(--blue);color:#fff}
+.me{margin-top:auto;display:flex;gap:10px;align-items:center;padding:12px 8px;border-top:1px solid #ffffff1f}
+.av{width:36px;height:36px;border-radius:50%;background:#1e3a66;display:grid;place-items:center;font-weight:700;color:#fff;flex:none}
+.me b{display:block;color:#fff;font-size:14px}.me span{font-size:12px;color:#9fb3d6}
+main{padding:24px clamp(14px,2.4vw,32px) 48px;display:grid;gap:20px;align-content:start}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.top h1{font-size:26px;font-weight:800}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--asoft);color:#9a5b00;border:1px solid #fbd38d;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:600;margin-left:10px;vertical-align:middle}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 16px;font-weight:600;min-height:40px}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn:hover{border-color:var(--blue)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.card h2{font-size:17px;font-weight:700;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.stat .lb{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600}
+.ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
+.stat .v{font-size:clamp(22px,2.2vw,28px);font-weight:800;margin-top:10px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.stat .s{font-size:13px;color:var(--mute);margin-top:2px}
+.up{color:var(--blue);font-weight:700}.dn{color:var(--acc2);font-weight:700}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.ln:last-child{border-bottom:0}.ln b{font-variant-numeric:tabular-nums}.ln small{display:block;color:var(--mute);font-size:13px}
+.ln.sum{font-size:18px;font-weight:800}
+.donut{display:grid;justify-items:center;gap:14px}
+.legend{width:100%;display:grid;gap:8px}
+.legend div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.legend i{width:10px;height:10px;border-radius:50%;display:block}
+.legend b{font-variant-numeric:tabular-nums}
+.opp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--asoft);border-radius:12px;padding:10px 14px;margin-top:8px}
+.opp b{color:var(--acc2);font-size:17px;white-space:nowrap}.opp small{display:block;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:600;font-size:13px;background:#f8fafd}
+tr.on td{background:var(--bsoft);font-weight:700}
+.form h3{font-size:15px;font-weight:700;margin:4px 0 10px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+.fld{position:relative}
+.fld input{width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px 64px 10px 12px;min-height:44px;font-size:16px;font-variant-numeric:tabular-nums}
+.fld input:focus{border-color:var(--blue);outline:2px solid var(--bsoft)}
+.fld em{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mute);font-size:13px;pointer-events:none}
+.fld input.lk{background:var(--lk);color:#334155;font-weight:700}
+.fld input.lk+em::before{content:"🔒 "}
+.hint{font-size:12.5px;color:var(--mute);margin-top:4px}
+.sep{border:0;border-top:1px solid var(--line);margin:18px 0 14px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:8px}.chk input{width:18px;height:18px}
+.bar{position:sticky;bottom:0;margin:18px -20px -18px;background:var(--bsoft);border-top:1px solid var(--line);border-radius:0 0 16px 16px;padding:12px 20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bar span{font-size:12.5px;color:var(--mute);display:block}.bar b{font-size:18px}
+.err{background:#fff1ec;color:var(--bad);border:1px solid #fed7c3;border-radius:12px;padding:10px 14px;font-weight:600}
+.login{display:grid;gap:10px;border-color:#bcd0fb;background:linear-gradient(180deg,#fff,#f6f9ff)}
+.login .row{display:flex;flex-wrap:wrap;gap:10px}
+.login input::placeholder{text-transform:none;letter-spacing:0}
+.login input{flex:1 1 220px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px;letter-spacing:.06em;text-transform:uppercase}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.facts div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.facts span{font-size:12px;color:var(--mute);display:block}.facts b{font-size:16px}
+.miss{background:var(--asoft);border-radius:12px;padding:10px 14px;font-size:14px}
 .note{font-size:13px;color:var(--mute)}
-.explain{background:var(--blue-soft);border-radius:12px;padding:14px 16px;font-size:15px}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-th:first-child,td:first-child{text-align:left}
-th{font-size:13px;color:var(--mute);font-weight:700}
-tr.hl td{background:var(--accsoft);font-weight:700}
-.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;background:var(--blue-soft);color:var(--blue)}
-.tag.cho{background:var(--accsoft);color:var(--acc2)}.tag.ok{background:var(--blue);color:#fff}.tag.paid{background:var(--navy2);color:#fff}.tag.bad{background:light-dark(#fdecec,#3a1212);color:var(--bad)}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.kpi b{display:block;font-size:24px;font-weight:800}
-.kpi span{font-size:13px;color:var(--mute)}
-svg text{font-family:inherit}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin-top:6px}
-.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
-.doc{max-width:78ch}
-.doc h3{margin-top:1.4em}
-.doc li{margin-bottom:.4em}
-.pill{display:inline-block;padding:1px 8px;border-radius:6px;font-size:13px;font-weight:700}
-.pill.y{background:var(--blue);color:#fff}.pill.n{background:var(--accsoft);color:var(--acc2)}
-dialog{border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);padding:20px;max-width:420px;width:calc(100% - 32px)}
-dialog::backdrop{background:rgba(5,15,35,.55)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
-.toast.on{opacity:1}
-.k27{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:start}
-@media(max-width:960px){.k27{grid-template-columns:minmax(0,1fr)}.k-out{order:-1}}
-.k-in{display:grid;gap:14px}
-.k-top,.k-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.k-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:grid;gap:10px}
-.k-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.k-h b{font-size:17px}.k-v{font-weight:700;color:var(--blue);font-size:15px;text-align:right}
-.k-note{font-size:13px;color:var(--mute)}
-.k-bar{height:8px;background:var(--blue-soft);border-radius:99px;overflow:hidden}.k-bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
-input[type=range]{padding:0;border:0;min-height:36px;accent-color:var(--blue);background:transparent}
-.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:34px;padding:4px 12px;font-size:14px;border-radius:99px}
-.step{display:grid;grid-template-columns:minmax(0,1fr) 44px 72px 44px;gap:6px;align-items:center}
-.step span{font-size:15px}.step small{display:block;color:var(--mute);font-size:13px}
-.step button{padding:0;font-size:22px;line-height:1}.step input{text-align:center;padding:8px 4px}
-.k-out{position:sticky;top:12px;display:grid;gap:14px}
-.hero{background:var(--navy);color:#fff;border-radius:22px;padding:22px;display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:16px;align-items:center}
-.hero .lb{color:#c8d6f0;font-size:15px}.hero .num{font-size:clamp(36px,5.4vw,56px);font-weight:800;line-height:1.05;letter-spacing:-.01em}
-.hero .sub{color:#c8d6f0;font-size:14px;margin-top:6px}
-.ring text{fill:#fff;font-family:inherit}
-.stackbar{display:flex;height:16px;border-radius:99px;overflow:hidden;margin-top:14px;background:#13315c;grid-column:1/-1}
-.stackbar i{display:block;height:100%}
-.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:#c8d6f0;grid-column:1/-1}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.money{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 18px}
-.money .ln:last-child{border-bottom:0}
-.meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.meter{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
-.meter b{display:block;font-size:22px;font-weight:800}.meter span{font-size:13px;color:var(--mute)}
-.meter .k-bar{margin-top:8px}.meter .k-bar i{background:var(--blue)}
-@media(max-width:520px){.meters{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.hero svg{justify-self:start}}
-.login{margin-bottom:20px;border-color:var(--blue)}
-.login .row input{min-width:0}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.facts div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
-.facts b{display:block;font-size:17px}.facts span{font-size:12px;color:var(--mute)}
-input.lk{background:var(--blue-soft);font-weight:700}
-.miss{background:var(--accsoft);border-radius:12px;padding:10px 14px;font-size:14px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.tier{grid-template-columns:6.5em minmax(0,1fr) 6.5em}}
+.doc p{margin:.4em 0 .8em;max-width:80ch}
+.mtop{display:none}
+@media(max-width:1100px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}aside{display:none}.mtop{display:flex;align-items:center;gap:10px;background:var(--navy);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5;overflow-x:auto}
+ .mtop b{white-space:nowrap;margin-right:8px}.mtop a{color:#dbe5f7;text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap;padding:6px 10px;border-radius:8px}.mtop a:first-of-type{margin-left:auto}
+ .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stats .card{padding:12px}.stat .v{font-size:18px}.stat .lb{font-size:13px;gap:6px}.ic{width:26px;height:26px}.grid2,.grid3{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.top h1{font-size:22px}}
 </style>
 </head>
 <body>
-<header><div class="wrap" style="padding-bottom:20px">
- <h1>Tính KPI kinh doanh 2027</h1>
- <p>Kéo, bấm hoặc gõ số liệu tháng của anh chị. Hoa hồng và thưởng tính ngay theo chính sách công ty.</p>
-</div></header>
-<main class="wrap" style="padding-block:24px 48px">
- <section class="k-card login" id="login">
-  <div class="k-h"><b>Số liệu của tôi</b><span class="k-v" id="lgKy"></span></div>
-  <div class="row" id="lgForm"><input id="code" placeholder="Mã nhân viên, ví dụ ABCD-1234" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:1 1 220px;width:auto"><button type="button" class="pri" id="lgGo">Mở số liệu</button></div>
-  <div class="k-note" id="lgMsg">Nhập mã công ty cấp riêng cho anh chị để tự điền doanh số, khách mới, công nợ lấy từ KiotViet. Không có mã vẫn tính thử được bên dưới.</div>
+<div class="mtop"><b>THÙY TUẤN AT</b><a href="#tong-quan">Tổng quan</a><a href="#nhap">Nhập số</a><a href="#cach-tinh">Cách tính</a></div>
+<div class="app">
+<aside>
+ <div class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="16" width="6" height="12" rx="1.5" fill="#7c9cf5"/><rect x="12" y="9" width="6" height="19" rx="1.5" fill="#a9c0ff"/><rect x="22" y="2" width="6" height="26" rx="1.5" fill="#fff"/></svg><div><b>THÙY TUẤN AT</b><span>KPI &amp; Hoa hồng 2027</span></div></div>
+ <div class="navh">CỦA TÔI</div>
+ <a href="#tong-quan" class="cur">▦ Tổng quan</a>
+ <a href="#nhap">✎ Nhập số liệu</a>
+ <a href="#bac">▤ Bảng hoa hồng</a>
+ <a href="#cach-tinh">ⓘ Cách tính</a>
+ <div class="me"><div class="av" id="av">?</div><div><b id="meName">Chưa nhập mã</b><span id="meSub">Đang tính thử</span></div></div>
+</aside>
+<main>
+ <div class="top" id="tong-quan"><h1>Tổng quan <span class="badge" id="kyBadge">Tính thử</span></h1>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="reset">Nạp ví dụ</button><a class="btn pri" href="#nhap" style="text-decoration:none;display:inline-flex;align-items:center">+ Nhập số liệu</a></div></div>
+
+ <section class="card login" id="login">
+  <h2 style="margin:0">Số liệu của tôi <span class="note" id="lgKy" style="font-weight:600"></span></h2>
+  <div class="row" id="lgForm"><input id="code" placeholder="Mã nhân viên, ví dụ ABCD-1234" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="button" class="btn pri" id="lgGo">Mở số liệu</button></div>
+  <div class="note" id="lgMsg">Nhập mã công ty cấp riêng cho anh chị để tự điền doanh số, khách mới, công nợ lấy từ KiotViet. Không có mã vẫn tính thử được.</div>
   <div id="lgOut" style="display:grid;gap:10px"></div>
  </section>
- <div class="k27">
-  <form id="f" class="k-in" autocomplete="off">
-   <div class="k-card">
-    <div class="k-h"><b>Doanh số tháng</b><span id="oS" class="k-v"></span></div>
-    <input type="range" id="rS" min="0" max="2000" step="5" aria-label="Doanh số (triệu)">
-    <div class="chips" id="chips"></div>
-    <div class="k-2"><div><label for="S">Doanh số chính xác</label><input id="S" type="text" inputmode="numeric"></div>
-     <div><label for="T">Chỉ tiêu tháng của tôi</label><input id="T" type="text" inputmode="numeric"></div></div>
-    <div class="k-bar"><i id="bS"></i></div><div class="k-note" id="nS"></div>
-   </div>
-   <div class="k-card">
-    <div class="k-h"><b>Xuất hóa đơn trong ngày</b><span id="oHD" class="k-v"></span></div>
-    <div class="step"><span>Tổng bill phải xuất</span><button type="button" data-d="-1" aria-label="Giảm">−</button><input id="N" type="number" min="0"><button type="button" data-d="1" aria-label="Tăng">+</button></div>
-    <div class="step"><span>Trễ 1 ngày <small>trừ <b id="p1"></b> điểm/bill</small></span><button type="button" data-d="-1" aria-label="Giảm">−</button><input id="T1" type="number" min="0"><button type="button" data-d="1" aria-label="Tăng">+</button></div>
-    <div class="step"><span>Trễ hơn 1 ngày, không báo <small>trừ <b id="p2"></b> điểm/bill</small></span><button type="button" data-d="-1" aria-label="Giảm">−</button><input id="T2" type="number" min="0"><button type="button" data-d="1" aria-label="Tăng">+</button></div>
-    <label class="chk"><input type="checkbox" id="kb"> Tháng này không có bill phải xuất</label>
-   </div>
-   <div class="k-card">
-    <div class="k-h"><b>Thu công nợ cuối tháng</b><span id="oNo" class="k-v"></span></div>
-    <div class="k-2"><div><label for="D">Nợ đến hạn phải thu</label><input id="D" type="text" inputmode="numeric"></div>
-     <div><label for="P">Đã thu được</label><input id="P" type="text" inputmode="numeric"></div></div>
-    <input type="range" id="rP" min="0" max="100" step="1" aria-label="Tỷ lệ thu nợ">
-    <div class="k-note" id="nNo"></div>
-    <label class="chk"><input type="checkbox" id="kn"> Không có nợ đến hạn</label>
-   </div>
-   <div class="k-card">
-    <div class="k-h"><b>Khách mới</b><span id="oK" class="k-v"></span></div>
-    <div class="step"><span>Khách mới đạt chuẩn</span><button type="button" data-d="-1" aria-label="Giảm">−</button><input id="K" type="number" min="0"><button type="button" data-d="1" aria-label="Tăng">+</button></div>
-    <div class="step"><span>Chỉ tiêu khách mới</span><button type="button" data-d="-1" aria-label="Giảm">−</button><input id="G" type="number" min="1"><button type="button" data-d="1" aria-label="Tăng">+</button></div>
-   </div>
-   <div class="row"><button type="button" class="sm" id="reset">Nạp ví dụ</button><span class="note">Số liệu ví dụ để thử. Số chính thức do kế toán xác nhận cuối tháng.</span></div>
-  </form>
-  <div class="k-out" id="out"></div>
+
+ <div id="errBox"></div>
+ <div class="stats">
+  <div class="card stat"><div class="lb"><span class="ic" style="background:var(--bsoft);color:var(--blue)">↗</span>Doanh số thuần</div><div class="v" id="sDS">—</div><div class="s" id="sDS2"></div></div>
+  <div class="card stat"><div class="lb"><span class="ic" style="background:#eef0ff;color:#5b6ee1">◎</span>Điểm KPI</div><div class="v" id="sKPI">—</div><div class="s" id="sKPI2"></div></div>
+  <div class="card stat"><div class="lb"><span class="ic" style="background:var(--asoft);color:var(--acc2)">▣</span>Thu công nợ</div><div class="v" id="sNo">—</div><div class="s" id="sNo2"></div></div>
+  <div class="card stat"><div class="lb"><span class="ic" style="background:#fff0e8;color:var(--acc2)">★</span>Hoa hồng + thưởng</div><div class="v" id="sTong">—</div><div class="s" id="sTong2"></div></div>
  </div>
- <details class="money" style="padding:14px 18px;margin-top:24px"><summary><b>Cách tính</b></summary>
-  <div class="doc" id="how"></div>
- </details>
+
+ <div class="two">
+  <section class="card"><h2>Chi tiết thu nhập tháng</h2><div id="lines"></div><div id="opps"></div></section>
+  <section class="card donut"><h2 style="justify-self:start">Phân bổ điểm KPI</h2><div id="ring"></div><div class="legend" id="legend"></div></section>
+ </div>
+
+ <section class="card form" id="nhap">
+  <h2>Nhập số liệu tháng</h2>
+  <form id="f" autocomplete="off">
+   <h3>Doanh số và khách hàng</h3>
+   <div class="grid2">
+    <div><label for="S">Doanh số thuần</label><div class="fld"><input id="S" type="text" inputmode="numeric"><em>đ</em></div><div class="hint">Sau chiết khấu, hủy và trả hàng, chưa VAT. Gõ được "550tr", "1,2 tỷ".</div></div>
+    <div><label for="T">Chỉ tiêu doanh số tháng</label><div class="fld"><input id="T" type="text" inputmode="numeric"><em>đ</em></div></div>
+    <div><label for="K">Khách mới đạt chuẩn</label><div class="fld"><input id="K" type="number" min="0"><em>khách</em></div></div>
+    <div><label for="G">Chỉ tiêu khách mới</label><div class="fld"><input id="G" type="number" min="1"><em>khách</em></div></div>
+   </div>
+   <hr class="sep"><h3>Xuất hóa đơn trong ngày</h3>
+   <div class="grid3">
+    <div><label for="N">Tổng bill phải xuất</label><div class="fld"><input id="N" type="number" min="0"><em>bill</em></div></div>
+    <div><label for="T1">Trễ 1 ngày</label><div class="fld"><input id="T1" type="number" min="0"><em>bill</em></div><div class="hint">Trừ <b id="p1"></b> điểm mỗi bill</div></div>
+    <div><label for="T2">Trễ hơn 1 ngày, không báo</label><div class="fld"><input id="T2" type="number" min="0"><em>bill</em></div><div class="hint">Trừ <b id="p2"></b> điểm mỗi bill</div></div>
+   </div>
+   <label class="chk"><input type="checkbox" id="kb"> Tháng này không có bill phải xuất</label>
+   <hr class="sep"><h3>Thu công nợ cuối tháng</h3>
+   <div class="grid2">
+    <div><label for="D">Nợ đến hạn phải thu</label><div class="fld"><input id="D" type="text" inputmode="numeric"><em>đ</em></div></div>
+    <div><label for="P">Đã thu được</label><div class="fld"><input id="P" type="text" inputmode="numeric"><em>đ</em></div></div>
+   </div>
+   <label class="chk"><input type="checkbox" id="kn"> Không có nợ đến hạn</label>
+   <div class="bar"><div><span>Điểm KPI</span><b id="bKPI">—</b></div><div><span>Hoa hồng</span><b id="bHH">—</b></div><div><span>Tổng nhận</span><b id="bTong" style="color:var(--blue)">—</b></div></div>
+  </form>
+ </section>
+
+ <section class="card" id="bac"><h2>Bảng hoa hồng lũy tiến của tôi</h2><div style="overflow-x:auto"><table><thead><tr><th>Bậc doanh số</th><th>Tỷ lệ</th><th>Phần rơi vào bậc</th><th>Hoa hồng bậc</th></tr></thead><tbody id="tiers"></tbody></table></div></section>
+
+ <section class="card doc" id="cach-tinh"><h2>Cách tính</h2><div id="how"></div></section>
 </main>
+</div>
 <script>
 {
 /* ===== Lõi tính: phân số chính xác, làm tròn tới đồng ===== */
@@ -228,12 +194,14 @@ function calc(d) {
     bac: tiers(d.S).map((t) => ({ ...t, tien: vnd0(t.f) })) };
 }
 
+
 /* ===== Giao diện ===== */
 const $ = (s) => document.querySelector(s);
-const fmt = (n) => Math.round(n).toLocaleString("vi-VN"), vnd = (n) => fmt(n) + "đ";
+const fmt = (n) => Math.round(n).toLocaleString("vi-VN"), vnd = (n) => fmt(n) + " đ";
 const tr = (n) => n >= 1e9 ? (n / 1e9).toLocaleString("vi-VN", { maximumFractionDigits: 3 }) + " tỷ" : (n / 1e6).toLocaleString("vi-VN", { maximumFractionDigits: 2 }) + " triệu";
 const pct = (x, d = 1) => (x * 100).toLocaleString("vi-VN", { maximumFractionDigits: d }) + "%";
 const n2 = (x) => x.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
+const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = { get(k, d) { try { const v = localStorage.getItem("kpisale27_" + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem("kpisale27_" + k, JSON.stringify(v)); } catch {} } };
 const MON = ["S", "T", "D", "P"], CNT = ["N", "T1", "T2", "K", "G"];
 const EX = { S: 550000000, T: 550000000, N: 100, T1: 2, T2: 0, D: 100000000, P: 90000000, K: 3, G: 4, kb: false, kn: false };
@@ -241,57 +209,67 @@ function money(s) { s = String(s || "").trim().toLowerCase().replace(/\s/g, "");
   if (/(tỷ|ty|tỉ)$/.test(s)) { m = 1e9; s = s.replace(/(tỷ|ty|tỉ)$/, ""); } else if (/(tr|triệu|trieu)$/.test(s)) { m = 1e6; s = s.replace(/(tr|triệu|trieu)$/, ""); }
   if (m > 1) { const v = parseFloat(s.replace(/\./g, "").replace(",", ".")); return isNaN(v) ? NaN : Math.round(v * m); }
   return /^[\d.,]+$/.test(s) ? parseInt(s.replace(/[.,]/g, ""), 10) : NaN; }
-function setI(d) { for (const k of MON) $("#" + k).value = d[k] == null ? "" : fmt(d[k]); for (const k of CNT) $("#" + k).value = d[k] ?? ""; $("#kb").checked = !!d.kb; $("#kn").checked = !!d.kn; sync(); }
+function setI(d) { for (const k of MON) $("#" + k).value = d[k] == null ? "" : fmt(d[k]); for (const k of CNT) $("#" + k).value = d[k] ?? ""; $("#kb").checked = !!d.kb; $("#kn").checked = !!d.kn; }
 function getI() { const d = { kb: $("#kb").checked, kn: $("#kn").checked }; for (const k of MON) { const v = $("#" + k).value.trim(); if (v !== "") d[k] = money(v); } for (const k of CNT) { const v = $("#" + k).value.trim(); if (v !== "") d[k] = Number(v); } return d; }
-function sync() { const S = money($("#S").value) || 0, D = money($("#D").value) || 0, P = money($("#P").value) || 0; $("#rS").value = Math.min(2000, S / 1e6); $("#rP").value = D ? Math.round(P / D * 100) : 0; }
 function tryC(d) { try { return calc(d); } catch (e) { return { err: e.message }; } }
-const ring = (v) => { const R = 52, L = 2 * Math.PI * R, x = Math.max(0, Math.min(100, v)); return `<svg class="ring" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Điểm KPI ${n2(v)}"><circle cx="64" cy="64" r="${R}" fill="none" stroke="#13315c" stroke-width="12"/><circle cx="64" cy="64" r="${R}" fill="none" stroke="${x >= 90 ? "#f59e0b" : x >= 75 ? "#6ea0ff" : "#ea580c"}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${L * x / 100} ${L}" transform="rotate(-90 64 64)"/><text x="64" y="66" text-anchor="middle" font-size="30" font-weight="800">${Math.round(v)}</text><text x="64" y="88" text-anchor="middle" font-size="12" fill="#c8d6f0">điểm KPI</text></svg>`; };
+const COL = ["#2563eb", "#7c9cf5", "#f59e0b"];
+function ring(r) {
+  const R = 64, L = 2 * Math.PI * R, w = C.w, parts = [[r.pHd, w.hoa_don], [r.pNo, w.thu_no], [r.pK, w.khach_moi]];
+  let off = 0, seg = "";
+  parts.forEach(([v, m], i) => { const full = L * m / 100, got = L * v / 100;
+    seg += `<circle cx="80" cy="80" r="${R}" fill="none" stroke="#e8edf6" stroke-width="18" stroke-dasharray="${Math.max(0, full - 3)} ${L}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)"/>`;
+    if (got > 0) seg += `<circle cx="80" cy="80" r="${R}" fill="none" stroke="${COL[i]}" stroke-width="18" stroke-dasharray="${Math.max(0, got - 3)} ${L}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)"/>`;
+    off += full; });
+  return `<svg width="190" height="190" viewBox="0 0 160 160" role="img" aria-label="Điểm KPI ${n2(r.diem)}">${seg}<text x="80" y="80" text-anchor="middle" font-size="30" font-weight="800" fill="#0f1e36" font-family="inherit">${n2(r.diem)}</text><text x="80" y="100" text-anchor="middle" font-size="11" fill="#64748b" font-family="inherit">Điểm KPI · ${r.xl}</text></svg>`;
+}
 function render() {
-  const d = getI(); store.set("in", d); const w = C.w;
-  $("#oS").textContent = d.S != null ? tr(d.S) : "—";
-  const at = d.S != null && d.T ? d.S / d.T : 0; $("#bS").style.width = Math.min(100, at * 100) + "%";
-  $("#nS").textContent = d.T ? `Đạt ${pct(at)} chỉ tiêu ${tr(d.T)}` + (at < 1 ? `, còn thiếu ${vnd(d.T - (d.S || 0))}` : "") : "";
+  const d = getI(); if (!ME) store.set("in", d); const w = C.w;
   const r = tryC(d);
-  if (r.err) { $("#out").innerHTML = ""; const e = document.createElement("div"); e.className = "err"; e.textContent = r.err; $("#out").append(e); ["#oHD", "#oNo", "#oK"].forEach((s) => ($(s).textContent = "")); return; }
-  $("#oHD").textContent = `${n2(r.pHd)}/${w.hoa_don} điểm`; $("#oNo").textContent = `${n2(r.pNo)}/${w.thu_no} điểm`; $("#oK").textContent = `${n2(r.pK)}/${w.khach_moi} điểm`;
-  $("#nNo").textContent = r.tyle == null ? "Không có nợ đến hạn." : `Thu ${pct(r.tyle)}. Thiếu mỗi 1% trừ ${n2(w.thu_no / (100 - C.no_san))} điểm, dưới ${C.no_san}% hết điểm phần này.`;
-  const parts = [["Hoa hồng", r.hoa_hong, "#f59e0b"], ["Trách nhiệm", r.trach_nhiem, "#ea580c"], ["Thưởng KPI", r.thuong, "#ffffff"]];
-  let h = `<div class="hero"><div><div class="lb">Hoa hồng và thưởng tháng</div><div class="num">${vnd(r.tong)}</div><div class="sub">Xếp loại <b style="color:#fff">${r.xl}</b></div></div>${ring(r.diem)}
-   <div class="stackbar">${parts.map(([, v, c]) => `<i style="width:${r.tong ? v / r.tong * 100 : 0}%;background:${c}"></i>`).join("")}</div>
-   <div class="leg">${parts.map(([n, v, c]) => `<span><i style="background:${c}"></i>${n} ${vnd(v)}</span>`).join("")}</div></div>`;
-  h += `<div class="meters">` + [["Hóa đơn", r.pHd, w.hoa_don], ["Thu nợ", r.pNo, w.thu_no], ["Khách mới", r.pK, w.khach_moi]].map(([n, v, m]) => `<div class="meter"><span>${n}</span><b>${n2(v)}<small style="font-size:14px;color:var(--mute)">/${m}</small></b><div class="k-bar"><i style="width:${v / m * 100}%"></i></div></div>`).join("") + `</div>`;
-  h += `<div class="money"><div class="lines" style="margin:0">
-   <div class="ln"><span>Hoa hồng lũy tiến<small>${vnd(r.goc)} theo bảng × ${pct(r.he)} (giữ tối thiểu ${C.hh_san}%)</small></span><b>${vnd(r.hoa_hong)}</b></div>
-   <div class="ln"><span>Trách nhiệm<small>${vnd(C.trach_nhiem)} × ${n2(r.diem)} điểm</small></span><b>${vnd(r.trach_nhiem)}</b></div>
-   <div class="ln"><span>Thưởng KPI<small>Quỹ ${vnd(r.quy)} mở theo chỉ tiêu × ${n2(r.diem)} điểm</small></span><b>${vnd(r.thuong)}</b></div></div></div>`;
+  const at = d.S != null && d.T ? d.S / d.T : null;
+  $("#sDS").textContent = d.S != null && !isNaN(d.S) ? vnd(d.S) : "—";
+  $("#sDS2").innerHTML = at != null ? `<span class="${at >= 1 ? "up" : "dn"}">${pct(at)}</span> chỉ tiêu ${tr(d.T)}` : "Chưa có chỉ tiêu";
+  if (r.err) {
+    $("#errBox").innerHTML = `<div class="err">${esc(r.err)}</div>`;
+    ["#sKPI", "#sNo", "#sTong", "#bKPI", "#bHH", "#bTong"].forEach((s) => ($(s).textContent = "—")); ["#sKPI2", "#sNo2", "#sTong2", "#lines", "#opps", "#ring", "#legend", "#tiers"].forEach((s) => ($(s).innerHTML = ""));
+    return;
+  }
+  $("#errBox").innerHTML = "";
+  $("#sKPI").textContent = n2(r.diem) + " / 100"; $("#sKPI2").innerHTML = `Xếp loại <b>${r.xl}</b>`;
+  $("#sNo").textContent = r.tyle == null ? "Không có" : pct(r.tyle); $("#sNo2").textContent = r.tyle == null ? "Không có nợ đến hạn" : `Đã thu ${tr(d.P)} / ${tr(d.D)}`;
+  $("#sTong").textContent = vnd(r.tong); $("#sTong2").textContent = `Hoa hồng ${tr(r.hoa_hong)} · thưởng ${tr(r.trach_nhiem + r.thuong)}`;
+  $("#bKPI").textContent = n2(r.diem); $("#bHH").textContent = vnd(r.hoa_hong); $("#bTong").textContent = vnd(r.tong);
+  $("#lines").innerHTML = `<div class="ln"><span>Hoa hồng lũy tiến<small>${vnd(r.goc)} theo bảng × ${pct(r.he)} (giữ tối thiểu ${C.hh_san}%)</small></span><b>${vnd(r.hoa_hong)}</b></div>
+   <div class="ln"><span>Phụ cấp trách nhiệm<small>${vnd(C.trach_nhiem)} × ${n2(r.diem)} điểm</small></span><b>${vnd(r.trach_nhiem)}</b></div>
+   <div class="ln"><span>Thưởng KPI<small>Quỹ ${vnd(r.quy)} mở theo chỉ tiêu × ${n2(r.diem)} điểm</small></span><b>${vnd(r.thuong)}</b></div>
+   <div class="ln sum"><span>Tổng hoa hồng và thưởng</span><b style="color:var(--blue)">${vnd(r.tong)}</b></div>`;
+  $("#ring").innerHTML = ring(r);
+  $("#legend").innerHTML = [["Hóa đơn đúng hạn", r.pHd, w.hoa_don], ["Thu công nợ", r.pNo, w.thu_no], ["Khách mới", r.pK, w.khach_moi]].map(([n, v, m], i) => `<div><i style="background:${COL[i]}"></i><span>${n}</span><b>${n2(v)} / ${m}</b></div>`).join("");
   const ops = [], a = (l, m) => { const x = tryC({ ...d, ...m }); if (!x.err && x.tong > r.tong) ops.push([l, x.tong - r.tong, x.diem - r.diem]); };
   if (d.S < d.T) a(`Bán đủ chỉ tiêu, thêm ${tr(d.T - d.S)}`, { S: d.T });
   const nx = C.moc.find((m) => m > d.S); if (nx) a(`Bán thêm ${tr(nx - d.S)} để lên bậc ${(C.bps[C.moc.indexOf(nx) + 1] / 100).toLocaleString("vi-VN")}%`, { S: nx });
   if (d.D && d.P < d.D) a(`Thu đủ ${tr(d.D - d.P)} nợ còn lại`, { P: d.D });
   if (d.K < d.G) a("Thêm 1 khách mới", { K: d.K + 1 });
   if (d.T1 || d.T2) a("Không để bill nào trễ", { T1: 0, T2: 0 });
-  if (ops.length) h += `<div><h3 style="margin:4px 0 8px">Cách tăng thu nhập nhanh nhất</h3><div class="opps">` + ops.sort((x, y) => y[1] - x[1]).slice(0, 4).map(([l, v, dp]) => `<div class="opp"><div>${l}${dp > 0.004 ? `<small>+${n2(dp)} điểm KPI</small>` : ""}</div><b>+${vnd(v)}</b></div>`).join("") + `</div></div>`;
-  h += `<details class="money" style="padding:12px 18px"><summary><b>Xem hoa hồng từng bậc</b></summary><div class="tiers">` + r.bac.map((t) => { const cap = t.den === Infinity ? null : t.den - t.tu, wd = cap ? Math.min(100, t.phan / cap * 100) : (t.phan > 0 ? 100 : 0); const nm = t.den === Infinity ? `Trên ${tr(t.tu)}` : `${tr(t.tu).replace(" triệu", "")}–${tr(t.den)}`; return `<div class="tier"><div>${nm}<br><small class="note">${(t.bps / 100).toLocaleString("vi-VN")}%</small></div><div class="bar"><i style="width:${wd}%"></i><span>${t.phan ? tr(t.phan) : ""}</span></div><div class="amt">${vnd(t.tien)}</div></div>`; }).join("") + `</div></details>`;
-  $("#out").innerHTML = h;
+  $("#opps").innerHTML = ops.length ? `<h2 style="margin:16px 0 4px">Cách tăng thu nhập nhanh nhất</h2>` + ops.sort((x, y) => y[1] - x[1]).slice(0, 4).map(([l, v, dp]) => `<div class="opp"><div>${l}${dp > 0.004 ? `<small>+${n2(dp)} điểm KPI</small>` : ""}</div><b>+${vnd(v)}</b></div>`).join("") : "";
+  $("#tiers").innerHTML = r.bac.map((t) => `<tr class="${t.phan > 0 ? "on" : ""}"><td>${t.den === Infinity ? `Trên ${tr(t.tu)}` : `${tr(t.tu).replace(" triệu", "")} – ${tr(t.den)}`}</td><td>${(t.bps / 100).toLocaleString("vi-VN")}%</td><td>${t.phan ? vnd(t.phan) : "—"}</td><td>${vnd(t.tien)}</td></tr>`).join("") + `<tr><td><b>Cộng</b></td><td></td><td></td><td><b>${vnd(r.goc)}</b></td></tr>`;
 }
 $("#p1").textContent = C.tre1; $("#p2").textContent = C.tre2;
-$("#chips").innerHTML = [300, 440, 550, 700, 1000, 1500].map((v) => `<button type="button" data-s="${v}">${v >= 1000 ? (v / 1000).toLocaleString("vi-VN") + " tỷ" : v + "tr"}</button>`).join("");
 $("#how").innerHTML = `<p><b>Hoa hồng lũy tiến từng phần.</b> 100 triệu đầu 0,5%; trên 100 đến 300 triệu 0,8%; trên 300 đến 550 triệu 1%; trên 550 đến 700 triệu 1,1%; trên 700 triệu 1,15%. Phần doanh số ở bậc nào hưởng tỷ lệ bậc đó.</p>
 <p><b>Điểm KPI tối đa 100.</b> Hóa đơn 40 điểm: mỗi bill trễ 1 ngày trừ 1 điểm, trễ hơn 1 ngày hoặc không báo trừ 3 điểm. Thu nợ 40 điểm: thiếu mỗi 1% trừ 1 điểm, dưới 60% hết điểm. Khách mới 20 điểm theo số khách đạt chuẩn trên chỉ tiêu.</p>
 <p><b>Điểm áp vào tiền.</b> Hoa hồng × (80% + 20% × điểm). Trách nhiệm 500.000đ × điểm. Quỹ thưởng 1.000.000đ mở dần từ 50% đến 100% chỉ tiêu doanh số, rồi × điểm.</p>
 <p>Đây là công cụ tính thử. Số chính thức theo dữ liệu kế toán xác nhận và giám đốc duyệt.</p>`;
+let ME = null;
 setI(store.get("in", null) || EX);
 let t; const go = () => { clearTimeout(t); t = setTimeout(render, 60); };
-$("#f").addEventListener("input", (e) => { if (e.target.id === "rS") $("#S").value = fmt(+e.target.value * 1e6); else if (e.target.id === "rP") { const D = money($("#D").value) || 0; $("#P").value = fmt(Math.round(D * e.target.value / 100)); } else sync(); go(); });
+$("#f").addEventListener("input", go);
 $("#f").addEventListener("submit", (e) => e.preventDefault());
 $("#f").addEventListener("focusout", (e) => { if (MON.includes(e.target.id)) { const v = money(e.target.value); if (v != null && !isNaN(v)) e.target.value = fmt(v); } });
-$("#f").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.s) { $("#S").value = fmt(b.dataset.s * 1e6); sync(); return go(); } if (b.dataset.d) { const i = b.parentElement.querySelector("input"); if (i.readOnly) return; i.value = Math.max(+i.min || 0, (+i.value || 0) + +b.dataset.d); go(); } });
 $("#reset").addEventListener("click", () => { if (ME) return applyMe(ME); setI(EX); render(); });
+const nav = [...document.querySelectorAll("aside a")];
+addEventListener("scroll", () => { let cur = nav[0]; for (const a of nav) { const s = document.querySelector(a.getAttribute("href")); if (s && s.getBoundingClientRect().top < 140) cur = a; } nav.forEach((a) => a.classList.toggle("cur", a === cur)); }, { passive: true });
 /* ===== Số liệu từng nhân viên: mã hóa AES-GCM, khóa sinh từ mã nhân viên (PBKDF2) ===== */
-const DATA = {"ky": "2026-11", "salt": "fxRM5E80xrIZay2sc7V3cw==", "iter": 600000, "items": [{"iv": "a/QqOkdLO+DXKcDw", "ct": "1kWm2ize37+nv0XAgGbKxQyRsbRjpIEOdcj6AAoWmjCfsFuIHmD2E1Vy0b/TWzvEWYFk2QtB7ZphgGKpJNxBQHbwNPabL8mGurbrRAMcE8xy9pX1RTz1splE/4sRa8O09cMHfhwQhGkTokNIatOZNW/ZSg5cgefW649LOgdyU0ZrgRQpKPD64ySOHbHHiB0EXXSheb0ouXwAALzmrvBQZAZIu5TMWlcGo8injxpPyWu/xIC7hsCNKFbXcOkQhTsmxdPSx7yxT2z3Li+iApns33jYE24UC35ZPTbz3J0eVKuy9n72RU9S2yGBdv98s3onrVc+kA0Xz8tA5O30g0gb5LA3ZvSgwoi8iGBbHiOwaVcy4NoHN8z9xS/yU/iE2Oma1C7aHppTljt0raywndC3twk7Qwbzfj08H7bKPYZneMwKCaAxRRj9uzYrypFGPe97xSyZu+nuI9mvSmvx9Nsr8hrLA6G7hkQWPsduVQwJQrXW1MmEG8YaDnlr4pmahWutuxT7uAuyW8leJIXhXF/AO82WQmW0pWgnTUeg2Bo3ZeXihrOVlk0rR3jgoB+JG21JwXxImjZSa+YwuMdYyZLXIZsvyjUxQRb4tZEG9tg="}, {"iv": "hZ1WpYh9V7DF665i", "ct": "GSe+opszHK3cypSYQuztTy0lUMSr+OAfytMo1KaSMJfrPjrK8MWFGNuphqPFaerr6dcNs0vnwHCsXW7EGDjHLhO2wZw4G6rmd/LMFFjJzlXhPKlQ3ZmkNlGcNXcfShrOCnzmAZUOtJ8dXfelnBBwI18BwQt3U86MNejQ705AoU5vQFE706RPvaG2l3dv4sFEvbYhcsrskdNHOggWAtgqD7rPppKi+eGuYLI7P+92jLqiiKtU3XIVZwN6RzfrG6N3M0AxOBNLgYHkGndIk0EZJXsyQojxtu1O/d7OmpAwjIYElJKDAGqcNnipSiXE9o4uayrm2HrwkFKQq6COjC6Vzv2jQd+GUg/nPo22PQ31OzNb5C5/haVK7gDbJjIVc2fGb0H9OLMqt0CryhH3IdRggLPO7TDDW8Q2/wVjXWTigvRdKe1BrRcqKYhy9pODjls22q6qZTJlTzENQ7blymT8slbbyzKdxh4Y1jhcQ3KRrLcazYtYCKMptxOhDk2qNBf72AG2r3DkYGdxx4xoFMHFQ2TzjIK08JegQx5RMI+adXIEgmZDQz3vic4B8DrfBBIIDuYEoVJWsYMZS84IOAJGVLMSTk5m+85tB6Ui"}]};
-let ME = null;
+const DATA = {"ky": "2026-11", "salt": "s9DyuihX+Jx2kuex9C6fhA==", "iter": 600000, "items": [{"iv": "Y1TNTEiaVbToMxPI", "ct": "+CqwCBIMComdmp+yiIr9UqIuO7X3zg58cVtSGZ00sc4Opv4sIEWX9zAh5wSny/lOm3uepzb9F3zFsEQHw49RBlh78i5cimIZsRjDdYIo1NQL5XFV12GexRpv+x6208ZLHbRLkRKvxlYDggPTU847hXNBz7Xhlpe6svt5/OaPjQkikyFBlY8z0AkgxK8YudYcGs94SDh5Boqodush3JSODdjPrRXDosnaMTU4va/El93pahjLKkOYg7j3P2H+Uk++pnIUOscV0jlJYRaEW0t3ZTIpiEG+RO63OK/vZpP5sbnqlj6hcgGqJYzvB7oVIby5+ln/EZ+ZWgDIblQwYmlLoRoptpSLJCHXmwuV0dVU39xysV/WB5wq4h7r252KiesLfBAYAIFAOWP5c9B2yVzumNG/0RImsjvVALhFkqrrKy9JytSslnMOar4ShGMuWbI/gtJSHNLRpsOB+mlSZrzThpVSFLpHag43mvg7k7Y//IEjUf3RKtNZwEC/Ej3nBmwhOjywBEj7UBzEytKQKCYXyPQCQ8KpPECtmqngotsVV4Ds5s61w/cAMoVUd2ByHpngRnaF+XkKTcoFpNZQGU1xKfi7PLA4CMWhRuBJexA="}, {"iv": "2iOoMugUNT1k7GWk", "ct": "/lo/bijM+rAQRCLC+EeTmEBCWYrqJHwvAPyiUVBIk4aN+TatEQQZf4Bpj8f0cS2Z3E1pbV63GlZW9tJZx31rDBhtaum/0ildsoIhG1lsL4ZHDohyz96ikX/BP5PtFImc/sy2XwooeBtdoj+usAsXq3GfYHVJWXn4WhdZ2+hDi/ri1G2ZyP6bYqXJkn6C39x7QPPlYNPMTCc2sl2L90+hGSov10N9Pw0VYpvJgaSQlA5Jj6Wxj/N3S0FryxtG+QUJ+PFPqKqH5FyT23OgU22sbjrlwe0dFvHR09R7aHCqUwrdPXqSBCLMAWqIWSMtzpWH16lZyGbGpskfbV6gxFdrBKp34s+5tg8WesDoEv+nNDzNQ2gMrepddDHISs4a6rZ8gv6LcT1+OLb2JkuU2TesBbkh5ePo3he1nvp/Udlil+nTHNL1bvDfkFgfmE7exSvldND513QS1N7ZAirQ5qqAgnSGs/YtUq88NnH3EEXenyvlWVQCuw4e2LgfKazEtUWQCajpdr3GX34l+6x+PxvJUYLCC2UXPCFLmK90PrRavIINhF9TV0KPIHtvDtqZspyogjS4J6YfyRvK5hyxV2a6Gbg4E9QQVHVXQ5mI"}]};
 const b64 = (x) => Uint8Array.from(atob(x), (c) => c.charCodeAt(0));
-const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 async function unlock(code) {
   code = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (code.length < 8) return null;
@@ -301,33 +279,37 @@ async function unlock(code) {
   return null;
 }
 const FLD = { S: ["kiotviet", "doanh_so_thuan"], K: ["kiotviet", "khach_moi_co_mua"], T: ["ke_toan_bo_sung", "chi_tieu_thang"], G: ["ke_toan_bo_sung", "chi_tieu_khach_moi"], N: ["ke_toan_bo_sung", "tong_bill"], T1: ["ke_toan_bo_sung", "bill_tre_1_ngay"], T2: ["ke_toan_bo_sung", "bill_tre_hon_1_ngay"], D: ["ke_toan_bo_sung", "no_den_han"], P: ["ke_toan_bo_sung", "da_thu"] };
+const kyTxt = () => DATA.ky.split("-").reverse().join("/");
 function applyMe(p) {
   const d = getI(), miss = [];
   for (const [k, [g, f]] of Object.entries(FLD)) { const v = p[g][f], el = $("#" + k); el.readOnly = v != null; el.classList.toggle("lk", v != null); if (v != null) d[k] = v; else miss.push(NAME[k]); }
   if (p.ke_toan_bo_sung.tong_bill === 0) d.kb = true; if (p.ke_toan_bo_sung.no_den_han === 0) d.kn = true;
-  setI(d); $("#rS").disabled = $("#S").readOnly; $("#rP").disabled = $("#P").readOnly; $("#chips").style.display = $("#S").readOnly ? "none" : "";
-  const kv = p.kiotviet, ky = DATA.ky.split("-").reverse().join("/");
+  setI(d);
+  const kv = p.kiotviet, words = p.ten.trim().split(/\s+/);
+  $("#av").textContent = (words.length > 1 ? words[words.length - 2][0] : "") + words[words.length - 1][0];
+  $("#meName").textContent = p.ten; $("#meSub").textContent = "Tháng " + kyTxt();
+  $("#kyBadge").textContent = "Tháng " + kyTxt() + " · KiotViet";
   $("#lgForm").style.display = "none";
-  $("#lgMsg").innerHTML = `Xin chào <b>${esc(p.ten)}</b>. Số liệu tháng ${ky} từ KiotViet đã được điền sẵn (ô nền xanh, không sửa được). <button type="button" class="sm" id="lgOff">Thoát</button>`;
+  $("#lgMsg").innerHTML = `Xin chào <b>${esc(p.ten)}</b>. Số liệu tháng ${kyTxt()} từ KiotViet đã điền sẵn (ô có khóa không sửa được). <button type="button" class="btn" id="lgOff" style="min-height:32px;padding:4px 12px">Thoát</button>`;
   $("#lgOut").innerHTML = `<div class="facts">
    <div><span>Doanh thu</span><b>${vnd(kv.doanh_thu)}</b></div>
    <div><span>Trả hàng</span><b>${vnd(kv.tra_hang)}</b></div>
    <div><span>Doanh số thuần (tính KPI)</span><b>${vnd(kv.doanh_so_thuan)}</b></div>
    <div><span>Khách mới tạo / có mua</span><b>${kv.khach_moi_tao} / ${kv.khach_moi_co_mua}</b></div>
    <div><span>Nợ đang phụ trách (${esc(p.ngay_no || "")})</span><b>${vnd(kv.no_dang_phu_trach_21_12)}</b></div>
-   <div><span>Số khách đang nợ / nợ quá 30 ngày</span><b>${kv.so_khach_no} / ${vnd(kv.no_qua_30_ngay)}</b></div></div>` +
-   (miss.length ? `<div class="miss">Kế toán chưa chốt: <b>${esc(miss.join(", "))}</b>. Anh chị tạm nhập các ô này để xem thử, số chính thức sẽ cập nhật sau.</div>` : "");
+   <div><span>Khách đang nợ / nợ quá 30 ngày</span><b>${kv.so_khach_no} / ${vnd(kv.no_qua_30_ngay)}</b></div></div>` +
+   (miss.length ? `<div class="miss">Kế toán chưa chốt: <b>${esc(miss.join(", "))}</b>. Anh chị tạm nhập các ô này ở mục <a href="#nhap">Nhập số liệu</a> để xem thử, số chính thức sẽ cập nhật sau.</div>` : "");
   $("#lgOff").addEventListener("click", () => location.reload());
   render();
 }
 if (DATA && DATA.items.length) {
-  $("#lgKy").textContent = "Tháng " + DATA.ky.split("-").reverse().join("/");
+  $("#lgKy").textContent = "· tháng " + kyTxt();
   const go2 = async () => { const c = $("#code").value; $("#lgGo").disabled = true; $("#lgMsg").textContent = "Đang mở…";
     try { const p = await unlock(c); if (p) { ME = p; applyMe(p); } else $("#lgMsg").textContent = "Mã không đúng. Kiểm tra lại hoặc hỏi kế toán."; }
     catch { $("#lgMsg").textContent = "Trình duyệt này không mở được dữ liệu. Hãy dùng Chrome hoặc Safari bản mới."; }
     $("#lgGo").disabled = false; };
   $("#lgGo").addEventListener("click", go2); $("#code").addEventListener("keydown", (e) => { if (e.key === "Enter") go2(); });
-} else $("#login").hidden = true;
+} else $("#login").style.display = "none";
 render();
 }
 </script>
