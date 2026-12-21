@@ -1,0 +1,281 @@
+TEST123<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chính sách KPI kinh doanh 2027</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a1428);--ink:light-dark(#0b1b33,#e8eefb);--mute:light-dark(#52627a,#9fb0cc);
+--navy:#0b2545;--navy2:light-dark(#13315c,#0f2748);--blue:light-dark(#1d4ed8,#6ea0ff);--blue-soft:light-dark(#e8f0ff,#14284a);
+--line:light-dark(#d9e2f0,#22375c);--card:light-dark(#f5f8fd,#0f1d37);--acc:#f59e0b;--acc2:#ea580c;--bad:light-dark(#b91c1c,#ff8a8a);--accsoft:light-dark(#fff4dc,#3a2a0a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,Segoe UI,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0 0 .4em}
+h2{font-size:clamp(22px,3vw,30px)}h3{font-size:18px}
+p{margin:.3em 0 .8em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 14px;min-height:44px;font-weight:600}
+button:hover{border-color:var(--blue)}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button.acc{background:var(--acc);border-color:var(--acc);color:#1a1200}
+button.sm{min-height:36px;padding:6px 10px;font-size:14px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
+textarea{font-family:ui-monospace,Consolas,monospace;font-size:14px;min-height:220px}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+header{background:var(--navy);color:#fff;padding-block:18px 0}
+header .top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:clamp(28px,4.4vw,46px);font-weight:800;letter-spacing:-.01em}
+header p{color:#c8d6f0;margin:0;max-width:62ch}
+header .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+header select,header button{background:#13315c;border-color:#2b4c7e;color:#fff}
+header button.on{background:var(--acc);border-color:var(--acc);color:#1a1200}
+nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+nav a{flex:none;color:#c8d6f0;text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:600}
+nav a.cur{background:var(--bg);color:var(--ink)}
+nav a.dir{display:none}body.dir nav a.dir{display:block}
+section.view{display:none;padding-block:24px 48px}section.view.cur{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+fieldset{border:0;padding:0;margin:0 0 14px}
+legend{font-weight:700;font-size:15px;margin-bottom:8px;color:var(--blue)}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.f2 .w{grid-column:1/-1}
+.hint{font-size:13px;color:var(--mute);margin-top:2px}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:500;color:var(--ink);min-height:36px}
+.chk input{width:22px;height:22px;min-height:0}
+.hide{display:none!important}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.total{background:var(--navy);color:#fff;border-radius:16px;padding:20px 22px;display:grid;gap:4px}
+.total .big{font-size:clamp(34px,6vw,54px);font-weight:800;line-height:1.05}
+.total .sub{color:#c8d6f0;font-size:15px}
+.total .held{color:var(--acc);font-weight:700}
+.lines{display:grid;gap:0;margin-top:14px}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.ln b{font-variant-numeric:tabular-nums}
+.ln small{display:block;color:var(--mute);font-size:13px}
+.ln.sum{font-weight:800;border-bottom:0;font-size:18px}
+.tiers{display:grid;gap:8px;margin-top:8px}
+.tier{display:grid;grid-template-columns:8.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:14px}
+.bar{height:26px;background:var(--blue-soft);border-radius:8px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:8px}
+.bar i.held{background:var(--acc)}
+.bar span{position:absolute;left:8px;top:3px;font-size:13px;font-weight:600;color:#fff;text-shadow:0 0 3px #0b2545,0 0 2px #0b2545}
+.tier .amt{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.opps{display:grid;gap:8px;margin-top:8px}
+.opp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--accsoft);border-radius:12px;padding:10px 14px}
+.opp b{color:var(--acc2);font-size:18px;white-space:nowrap}
+.opp small{display:block;color:var(--mute)}
+.err{background:light-dark(#fdecec,#3a1212);color:var(--bad);border-radius:12px;padding:12px 14px;font-weight:600}
+.note{font-size:13px;color:var(--mute)}
+.explain{background:var(--blue-soft);border-radius:12px;padding:14px 16px;font-size:15px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:700}
+tr.hl td{background:var(--accsoft);font-weight:700}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;background:var(--blue-soft);color:var(--blue)}
+.tag.cho{background:var(--accsoft);color:var(--acc2)}.tag.ok{background:var(--blue);color:#fff}.tag.paid{background:var(--navy2);color:#fff}.tag.bad{background:light-dark(#fdecec,#3a1212);color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpi b{display:block;font-size:24px;font-weight:800}
+.kpi span{font-size:13px;color:var(--mute)}
+svg text{font-family:inherit}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin-top:6px}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.doc{max-width:78ch}
+.doc h3{margin-top:1.4em}
+.doc li{margin-bottom:.4em}
+.pill{display:inline-block;padding:1px 8px;border-radius:6px;font-size:13px;font-weight:700}
+.pill.y{background:var(--blue);color:#fff}.pill.n{background:var(--accsoft);color:var(--acc2)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);padding:20px;max-width:420px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(5,15,35,.55)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.k27{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:start}
+@media(max-width:960px){.k27{grid-template-columns:minmax(0,1fr)}.k-out{order:-1}}
+.k-in{display:grid;gap:14px}
+.k-top,.k-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.k-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:grid;gap:10px}
+.k-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.k-h b{font-size:17px}.k-v{font-weight:700;color:var(--blue);font-size:15px;text-align:right}
+.k-note{font-size:13px;color:var(--mute)}
+.k-bar{height:8px;background:var(--blue-soft);border-radius:99px;overflow:hidden}.k-bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+input[type=range]{padding:0;border:0;min-height:36px;accent-color:var(--blue);background:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:34px;padding:4px 12px;font-size:14px;border-radius:99px}
+.step{display:grid;grid-template-columns:minmax(0,1fr) 44px 72px 44px;gap:6px;align-items:center}
+.step span{font-size:15px}.step small{display:block;color:var(--mute);font-size:13px}
+.step button{padding:0;font-size:22px;line-height:1}.step input{text-align:center;padding:8px 4px}
+.k-out{position:sticky;top:12px;display:grid;gap:14px}
+.hero{background:var(--navy);color:#fff;border-radius:22px;padding:22px;display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:16px;align-items:center}
+.hero .lb{color:#c8d6f0;font-size:15px}.hero .num{font-size:clamp(36px,5.4vw,56px);font-weight:800;line-height:1.05;letter-spacing:-.01em}
+.hero .sub{color:#c8d6f0;font-size:14px;margin-top:6px}
+.ring text{fill:#fff;font-family:inherit}
+.stackbar{display:flex;height:16px;border-radius:99px;overflow:hidden;margin-top:14px;background:#13315c;grid-column:1/-1}
+.stackbar i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:#c8d6f0;grid-column:1/-1}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.money{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 18px}
+.money .ln:last-child{border-bottom:0}
+.meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.meter{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.meter b{display:block;font-size:22px;font-weight:800}.meter span{font-size:13px;color:var(--mute)}
+.meter .k-bar{margin-top:8px}.meter .k-bar i{background:var(--blue)}
+@media(max-width:520px){.meters{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.hero svg{justify-self:start}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.tier{grid-template-columns:6.5em minmax(0,1fr) 6.5em}}
+</style>
+</head>
+<body>
+<header><div class="wrap" style="padding-bottom:20px">
+ <h1>Tính KPI kinh doanh 2027</h1>
+ <p>Kéo, bấm hoặc gõ số liệu tháng của anh chị. Hoa hồng và thưởng tính ngay theo chính sách công ty.</p>
+</div></header>
+<main class="wrap" style="padding-block:24px 48px">
+ <div class="k27">
+  <form id="f" class="k-in" autocomplete="off">
+   <div class="k-card">
+    <div class="k-h"><b>Doanh số tháng</b><span id="oS" class="k-v"></span></div>
+    <input type="range" id="rS" min="0" max="2000" step="5" aria-label="Doanh số (triệu)">
+    <div class="chips" id="chips"></div>
+    <div class="k-2"><div><label for="S">Doanh số chính xác</label><input id="S" type="text" inputmode="numeric"></div>
+     <div><label for="T">Chỉ tiêu tháng của tôi</label><input id="T" type="text" inputmode="numeric"></div></div>
+    <div class="k-bar"><i id="bS"></i></div><div class="k-note" id="nS"></div>
+   </div>
+   <div class="k-card">
+    <div class="k-h"><b>Xuất hóa đơn trong ngày</b><span id="oHD" class="k-v"></span></div>
+    <div class="step"><span>Tổng bill phải xuất</span><button type="button" data-d="-1" aria-label="Giảm">−</button><input id="N" type="number" min="0"><button type="button" data-d="1" aria-label="Tăng">+</button></div>
+    <div class="step"><span>Trễ 1 ngày <small>trừ <b id="p1"></b> điểm/bill</small></span><button type="button" data-d="-1" aria-label="Giảm">−</button><input id="T1" type="number" min="0"><button type="button" data-d="1" aria-label="Tăng">+</button></div>
+    <div class="step"><span>Trễ hơn 1 ngày, không báo <small>trừ <b id="p2"></b> điểm/bill</small></span><button type="button" data-d="-1" aria-label="Giảm">−</button><input id="T2" type="number" min="0"><button type="button" data-d="1" aria-label="Tăng">+</button></div>
+    <label class="chk"><input type="checkbox" id="kb"> Tháng này không có bill phải xuất</label>
+   </div>
+   <div class="k-card">
+    <div class="k-h"><b>Thu công nợ cuối tháng</b><span id="oNo" class="k-v"></span></div>
+    <div class="k-2"><div><label for="D">Nợ đến hạn phải thu</label><input id="D" type="text" inputmode="numeric"></div>
+     <div><label for="P">Đã thu được</label><input id="P" type="text" inputmode="numeric"></div></div>
+    <input type="range" id="rP" min="0" max="100" step="1" aria-label="Tỷ lệ thu nợ">
+    <div class="k-note" id="nNo"></div>
+    <label class="chk"><input type="checkbox" id="kn"> Không có nợ đến hạn</label>
+   </div>
+   <div class="k-card">
+    <div class="k-h"><b>Khách mới</b><span id="oK" class="k-v"></span></div>
+    <div class="step"><span>Khách mới đạt chuẩn</span><button type="button" data-d="-1" aria-label="Giảm">−</button><input id="K" type="number" min="0"><button type="button" data-d="1" aria-label="Tăng">+</button></div>
+    <div class="step"><span>Chỉ tiêu khách mới</span><button type="button" data-d="-1" aria-label="Giảm">−</button><input id="G" type="number" min="1"><button type="button" data-d="1" aria-label="Tăng">+</button></div>
+   </div>
+   <div class="row"><button type="button" class="sm" id="reset">Nạp ví dụ</button><span class="note">Số liệu ví dụ để thử. Số chính thức do kế toán xác nhận cuối tháng.</span></div>
+  </form>
+  <div class="k-out" id="out"></div>
+ </div>
+ <details class="money" style="padding:14px 18px;margin-top:24px"><summary><b>Cách tính</b></summary>
+  <div class="doc" id="how"></div>
+ </details>
+</main>
+<script>
+{
+/* ===== Lõi tính: phân số chính xác, làm tròn tới đồng ===== */
+const B = BigInt, F = (n, d = 1) => { n = B(n); d = B(d); if (d < 0n) { n = -n; d = -d; } return { n, d }; };
+const add = (a, b) => F(a.n * b.d + b.n * a.d, a.d * b.d), sub = (a, b) => F(a.n * b.d - b.n * a.d, a.d * b.d), mul = (a, b) => F(a.n * b.n, a.d * b.d);
+const cmp = (a, b) => { const x = a.n * b.d - b.n * a.d; return x > 0n ? 1 : x < 0n ? -1 : 0; };
+const fmin = (a, b) => (cmp(a, b) <= 0 ? a : b), fmax = (a, b) => (cmp(a, b) >= 0 ? a : b);
+const vnd0 = (f) => Number((2n * f.n + f.d) / (2n * f.d)), toNum = (f) => Number(f.n) / Number(f.d);
+const C = { moc: [100000000, 300000000, 550000000, 700000000], bps: [50, 80, 100, 110, 115],
+  w: { hoa_don: 40, thu_no: 40, khach_moi: 20 }, tre1: 1, tre2: 3, no_san: 60, trach_nhiem: 500000, quy: 1000000, mo_tu: 50, hh_san: 80,
+  xl: [[90, "Tốt"], [75, "Đạt"], [0, "Cần cải thiện"]] };
+const tiers = (x) => { const lo = [0, ...C.moc], hi = [...C.moc, Infinity]; return C.bps.map((r, i) => { const part = Math.max(0, Math.min(x, hi[i]) - lo[i]); return { tu: lo[i], den: hi[i], bps: r, phan: part, f: F(B(part) * B(r), 10000) }; }); };
+const hh = (x) => vnd0(tiers(x).reduce((s, t) => add(s, t.f), F(0)));
+const ok = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0;
+const NAME = { S: "Doanh số", T: "Chỉ tiêu tháng", N: "Tổng bill", T1: "Trễ 1 ngày", T2: "Trễ hơn 1 ngày", D: "Nợ đến hạn", P: "Đã thu", K: "Khách mới", G: "Chỉ tiêu khách mới" };
+function calc(d) {
+  for (const k of Object.keys(NAME)) if (!ok(d[k])) throw new Error(`Còn thiếu ô “${NAME[k]}”.`);
+  if (!d.T) throw new Error("Chỉ tiêu tháng phải lớn hơn 0.");
+  if (!d.G) throw new Error("Chỉ tiêu khách mới phải lớn hơn 0.");
+  if (d.P > d.D) throw new Error("Số đã thu không được lớn hơn nợ đến hạn.");
+  if (!d.D && !d.kn) throw new Error("Nợ đến hạn bằng 0: hãy tích ô “Không có nợ đến hạn”.");
+  if (d.T1 + d.T2 > d.N) throw new Error("Số bill trễ lớn hơn tổng bill.");
+  if (!d.N && !d.kb) throw new Error("Tổng bill bằng 0: hãy tích ô “Không có bill phải xuất”.");
+  const w = C.w, tru = d.T1 * C.tre1 + d.T2 * C.tre2;
+  const pHd = F(Math.max(0, w.hoa_don - tru));
+  const fNo = d.D ? fmax(F(0), fmin(F(1), mul(sub(F(B(d.P) * 100n, d.D), F(C.no_san)), F(1, 100 - C.no_san)))) : F(1);
+  const pNo = mul(F(w.thu_no), fNo), fK = fmin(F(1), F(d.K, d.G)), pK = mul(F(w.khach_moi), fK);
+  const diemF = add(add(pHd, pNo), pK), kd = mul(diemF, F(1, 100));
+  const at = F(B(d.S) * 100n, d.T), fDs = fmax(F(0), fmin(F(1), mul(sub(at, F(C.mo_tu)), F(1, 100 - C.mo_tu))));
+  const goc = hh(d.S), he = add(F(C.hh_san, 100), mul(F(100 - C.hh_san, 100), kd));
+  const hoa_hong = vnd0(mul(F(goc), he)), trach_nhiem = vnd0(mul(F(C.trach_nhiem), kd)), quy = mul(F(C.quy), fDs), thuong = vnd0(mul(quy, kd));
+  const diem = vnd0(mul(diemF, F(100))) / 100;
+  return { diem, xl: C.xl.find(([m]) => diem >= m)[1], pHd: toNum(pHd), pNo: toNum(pNo), pK: toNum(fK) * w.khach_moi, goc, he: toNum(he), hoa_hong, trach_nhiem,
+    quy: vnd0(quy), thuong, tong: hoa_hong + trach_nhiem + thuong, at: toNum(at) / 100, tyle: d.D ? d.P / d.D : null,
+    bac: tiers(d.S).map((t) => ({ ...t, tien: vnd0(t.f) })) };
+}
+
+/* ===== Giao diện ===== */
+const $ = (s) => document.querySelector(s);
+const fmt = (n) => Math.round(n).toLocaleString("vi-VN"), vnd = (n) => fmt(n) + "đ";
+const tr = (n) => n >= 1e9 ? (n / 1e9).toLocaleString("vi-VN", { maximumFractionDigits: 3 }) + " tỷ" : (n / 1e6).toLocaleString("vi-VN", { maximumFractionDigits: 2 }) + " triệu";
+const pct = (x, d = 1) => (x * 100).toLocaleString("vi-VN", { maximumFractionDigits: d }) + "%";
+const n2 = (x) => x.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
+const store = { get(k, d) { try { const v = localStorage.getItem("kpisale27_" + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem("kpisale27_" + k, JSON.stringify(v)); } catch {} } };
+const MON = ["S", "T", "D", "P"], CNT = ["N", "T1", "T2", "K", "G"];
+const EX = { S: 550000000, T: 550000000, N: 100, T1: 2, T2: 0, D: 100000000, P: 90000000, K: 3, G: 4, kb: false, kn: false };
+function money(s) { s = String(s || "").trim().toLowerCase().replace(/\s/g, ""); if (!s) return null; let m = 1;
+  if (/(tỷ|ty|tỉ)$/.test(s)) { m = 1e9; s = s.replace(/(tỷ|ty|tỉ)$/, ""); } else if (/(tr|triệu|trieu)$/.test(s)) { m = 1e6; s = s.replace(/(tr|triệu|trieu)$/, ""); }
+  if (m > 1) { const v = parseFloat(s.replace(/\./g, "").replace(",", ".")); return isNaN(v) ? NaN : Math.round(v * m); }
+  return /^[\d.,]+$/.test(s) ? parseInt(s.replace(/[.,]/g, ""), 10) : NaN; }
+function setI(d) { for (const k of MON) $("#" + k).value = d[k] == null ? "" : fmt(d[k]); for (const k of CNT) $("#" + k).value = d[k] ?? ""; $("#kb").checked = !!d.kb; $("#kn").checked = !!d.kn; sync(); }
+function getI() { const d = { kb: $("#kb").checked, kn: $("#kn").checked }; for (const k of MON) { const v = $("#" + k).value.trim(); if (v !== "") d[k] = money(v); } for (const k of CNT) { const v = $("#" + k).value.trim(); if (v !== "") d[k] = Number(v); } return d; }
+function sync() { const S = money($("#S").value) || 0, D = money($("#D").value) || 0, P = money($("#P").value) || 0; $("#rS").value = Math.min(2000, S / 1e6); $("#rP").value = D ? Math.round(P / D * 100) : 0; }
+function tryC(d) { try { return calc(d); } catch (e) { return { err: e.message }; } }
+const ring = (v) => { const R = 52, L = 2 * Math.PI * R, x = Math.max(0, Math.min(100, v)); return `<svg class="ring" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Điểm KPI ${n2(v)}"><circle cx="64" cy="64" r="${R}" fill="none" stroke="#13315c" stroke-width="12"/><circle cx="64" cy="64" r="${R}" fill="none" stroke="${x >= 90 ? "#f59e0b" : x >= 75 ? "#6ea0ff" : "#ea580c"}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${L * x / 100} ${L}" transform="rotate(-90 64 64)"/><text x="64" y="66" text-anchor="middle" font-size="30" font-weight="800">${Math.round(v)}</text><text x="64" y="88" text-anchor="middle" font-size="12" fill="#c8d6f0">điểm KPI</text></svg>`; };
+function render() {
+  const d = getI(); store.set("in", d); const w = C.w;
+  $("#oS").textContent = d.S != null ? tr(d.S) : "—";
+  const at = d.S != null && d.T ? d.S / d.T : 0; $("#bS").style.width = Math.min(100, at * 100) + "%";
+  $("#nS").textContent = d.T ? `Đạt ${pct(at)} chỉ tiêu ${tr(d.T)}` + (at < 1 ? `, còn thiếu ${vnd(d.T - (d.S || 0))}` : "") : "";
+  const r = tryC(d);
+  if (r.err) { $("#out").innerHTML = ""; const e = document.createElement("div"); e.className = "err"; e.textContent = r.err; $("#out").append(e); ["#oHD", "#oNo", "#oK"].forEach((s) => ($(s).textContent = "")); return; }
+  $("#oHD").textContent = `${n2(r.pHd)}/${w.hoa_don} điểm`; $("#oNo").textContent = `${n2(r.pNo)}/${w.thu_no} điểm`; $("#oK").textContent = `${n2(r.pK)}/${w.khach_moi} điểm`;
+  $("#nNo").textContent = r.tyle == null ? "Không có nợ đến hạn." : `Thu ${pct(r.tyle)}. Thiếu mỗi 1% trừ ${n2(w.thu_no / (100 - C.no_san))} điểm, dưới ${C.no_san}% hết điểm phần này.`;
+  const parts = [["Hoa hồng", r.hoa_hong, "#f59e0b"], ["Trách nhiệm", r.trach_nhiem, "#ea580c"], ["Thưởng KPI", r.thuong, "#ffffff"]];
+  let h = `<div class="hero"><div><div class="lb">Hoa hồng và thưởng tháng</div><div class="num">${vnd(r.tong)}</div><div class="sub">Xếp loại <b style="color:#fff">${r.xl}</b></div></div>${ring(r.diem)}
+   <div class="stackbar">${parts.map(([, v, c]) => `<i style="width:${r.tong ? v / r.tong * 100 : 0}%;background:${c}"></i>`).join("")}</div>
+   <div class="leg">${parts.map(([n, v, c]) => `<span><i style="background:${c}"></i>${n} ${vnd(v)}</span>`).join("")}</div></div>`;
+  h += `<div class="meters">` + [["Hóa đơn", r.pHd, w.hoa_don], ["Thu nợ", r.pNo, w.thu_no], ["Khách mới", r.pK, w.khach_moi]].map(([n, v, m]) => `<div class="meter"><span>${n}</span><b>${n2(v)}<small style="font-size:14px;color:var(--mute)">/${m}</small></b><div class="k-bar"><i style="width:${v / m * 100}%"></i></div></div>`).join("") + `</div>`;
+  h += `<div class="money"><div class="lines" style="margin:0">
+   <div class="ln"><span>Hoa hồng lũy tiến<small>${vnd(r.goc)} theo bảng × ${pct(r.he)} (giữ tối thiểu ${C.hh_san}%)</small></span><b>${vnd(r.hoa_hong)}</b></div>
+   <div class="ln"><span>Trách nhiệm<small>${vnd(C.trach_nhiem)} × ${n2(r.diem)} điểm</small></span><b>${vnd(r.trach_nhiem)}</b></div>
+   <div class="ln"><span>Thưởng KPI<small>Quỹ ${vnd(r.quy)} mở theo chỉ tiêu × ${n2(r.diem)} điểm</small></span><b>${vnd(r.thuong)}</b></div></div></div>`;
+  const ops = [], a = (l, m) => { const x = tryC({ ...d, ...m }); if (!x.err && x.tong > r.tong) ops.push([l, x.tong - r.tong, x.diem - r.diem]); };
+  if (d.S < d.T) a(`Bán đủ chỉ tiêu, thêm ${tr(d.T - d.S)}`, { S: d.T });
+  const nx = C.moc.find((m) => m > d.S); if (nx) a(`Bán thêm ${tr(nx - d.S)} để lên bậc ${(C.bps[C.moc.indexOf(nx) + 1] / 100).toLocaleString("vi-VN")}%`, { S: nx });
+  if (d.D && d.P < d.D) a(`Thu đủ ${tr(d.D - d.P)} nợ còn lại`, { P: d.D });
+  if (d.K < d.G) a("Thêm 1 khách mới", { K: d.K + 1 });
+  if (d.T1 || d.T2) a("Không để bill nào trễ", { T1: 0, T2: 0 });
+  if (ops.length) h += `<div><h3 style="margin:4px 0 8px">Cách tăng thu nhập nhanh nhất</h3><div class="opps">` + ops.sort((x, y) => y[1] - x[1]).slice(0, 4).map(([l, v, dp]) => `<div class="opp"><div>${l}${dp > 0.004 ? `<small>+${n2(dp)} điểm KPI</small>` : ""}</div><b>+${vnd(v)}</b></div>`).join("") + `</div></div>`;
+  h += `<details class="money" style="padding:12px 18px"><summary><b>Xem hoa hồng từng bậc</b></summary><div class="tiers">` + r.bac.map((t) => { const cap = t.den === Infinity ? null : t.den - t.tu, wd = cap ? Math.min(100, t.phan / cap * 100) : (t.phan > 0 ? 100 : 0); const nm = t.den === Infinity ? `Trên ${tr(t.tu)}` : `${tr(t.tu).replace(" triệu", "")}–${tr(t.den)}`; return `<div class="tier"><div>${nm}<br><small class="note">${(t.bps / 100).toLocaleString("vi-VN")}%</small></div><div class="bar"><i style="width:${wd}%"></i><span>${t.phan ? tr(t.phan) : ""}</span></div><div class="amt">${vnd(t.tien)}</div></div>`; }).join("") + `</div></details>`;
+  $("#out").innerHTML = h;
+}
+$("#p1").textContent = C.tre1; $("#p2").textContent = C.tre2;
+$("#chips").innerHTML = [300, 440, 550, 700, 1000, 1500].map((v) => `<button type="button" data-s="${v}">${v >= 1000 ? (v / 1000).toLocaleString("vi-VN") + " tỷ" : v + "tr"}</button>`).join("");
+$("#how").innerHTML = `<p><b>Hoa hồng lũy tiến từng phần.</b> 100 triệu đầu 0,5%; trên 100 đến 300 triệu 0,8%; trên 300 đến 550 triệu 1%; trên 550 đến 700 triệu 1,1%; trên 700 triệu 1,15%. Phần doanh số ở bậc nào hưởng tỷ lệ bậc đó.</p>
+<p><b>Điểm KPI tối đa 100.</b> Hóa đơn 40 điểm: mỗi bill trễ 1 ngày trừ 1 điểm, trễ hơn 1 ngày hoặc không báo trừ 3 điểm. Thu nợ 40 điểm: thiếu mỗi 1% trừ 1 điểm, dưới 60% hết điểm. Khách mới 20 điểm theo số khách đạt chuẩn trên chỉ tiêu.</p>
+<p><b>Điểm áp vào tiền.</b> Hoa hồng × (80% + 20% × điểm). Trách nhiệm 500.000đ × điểm. Quỹ thưởng 1.000.000đ mở dần từ 50% đến 100% chỉ tiêu doanh số, rồi × điểm.</p>
+<p>Đây là công cụ tính thử. Số chính thức theo dữ liệu kế toán xác nhận và giám đốc duyệt.</p>`;
+setI(store.get("in", null) || EX);
+let t; const go = () => { clearTimeout(t); t = setTimeout(render, 60); };
+$("#f").addEventListener("input", (e) => { if (e.target.id === "rS") $("#S").value = fmt(+e.target.value * 1e6); else if (e.target.id === "rP") { const D = money($("#D").value) || 0; $("#P").value = fmt(Math.round(D * e.target.value / 100)); } else sync(); go(); });
+$("#f").addEventListener("submit", (e) => e.preventDefault());
+$("#f").addEventListener("focusout", (e) => { if (MON.includes(e.target.id)) { const v = money(e.target.value); if (v != null && !isNaN(v)) e.target.value = fmt(v); } });
+$("#f").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.s) { $("#S").value = fmt(b.dataset.s * 1e6); sync(); return go(); } if (b.dataset.d) { const i = b.parentElement.querySelector("input"); i.value = Math.max(+i.min || 0, (+i.value || 0) + +b.dataset.d); go(); } });
+$("#reset").addEventListener("click", () => { setI(EX); render(); });
+render();
+}
+</script>
+</body>
+</html>
