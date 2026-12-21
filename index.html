@@ -130,6 +130,13 @@ input[type=range]{padding:0;border:0;min-height:36px;accent-color:var(--blue);ba
 .meter b{display:block;font-size:22px;font-weight:800}.meter span{font-size:13px;color:var(--mute)}
 .meter .k-bar{margin-top:8px}.meter .k-bar i{background:var(--blue)}
 @media(max-width:520px){.meters{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.hero svg{justify-self:start}}
+.login{margin-bottom:20px;border-color:var(--blue)}
+.login .row input{min-width:0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.facts div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.facts b{display:block;font-size:17px}.facts span{font-size:12px;color:var(--mute)}
+input.lk{background:var(--blue-soft);font-weight:700}
+.miss{background:var(--accsoft);border-radius:12px;padding:10px 14px;font-size:14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.tier{grid-template-columns:6.5em minmax(0,1fr) 6.5em}}
 </style>
@@ -140,6 +147,12 @@ input[type=range]{padding:0;border:0;min-height:36px;accent-color:var(--blue);ba
  <p>Kéo, bấm hoặc gõ số liệu tháng của anh chị. Hoa hồng và thưởng tính ngay theo chính sách công ty.</p>
 </div></header>
 <main class="wrap" style="padding-block:24px 48px">
+ <section class="k-card login" id="login">
+  <div class="k-h"><b>Số liệu của tôi</b><span class="k-v" id="lgKy"></span></div>
+  <div class="row" id="lgForm"><input id="code" placeholder="Mã nhân viên, ví dụ ABCD-1234" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:1 1 220px;width:auto"><button type="button" class="pri" id="lgGo">Mở số liệu</button></div>
+  <div class="k-note" id="lgMsg">Nhập mã công ty cấp riêng cho anh chị để tự điền doanh số, khách mới, công nợ lấy từ KiotViet. Không có mã vẫn tính thử được bên dưới.</div>
+  <div id="lgOut" style="display:grid;gap:10px"></div>
+ </section>
  <div class="k27">
   <form id="f" class="k-in" autocomplete="off">
    <div class="k-card">
@@ -272,8 +285,49 @@ let t; const go = () => { clearTimeout(t); t = setTimeout(render, 60); };
 $("#f").addEventListener("input", (e) => { if (e.target.id === "rS") $("#S").value = fmt(+e.target.value * 1e6); else if (e.target.id === "rP") { const D = money($("#D").value) || 0; $("#P").value = fmt(Math.round(D * e.target.value / 100)); } else sync(); go(); });
 $("#f").addEventListener("submit", (e) => e.preventDefault());
 $("#f").addEventListener("focusout", (e) => { if (MON.includes(e.target.id)) { const v = money(e.target.value); if (v != null && !isNaN(v)) e.target.value = fmt(v); } });
-$("#f").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.s) { $("#S").value = fmt(b.dataset.s * 1e6); sync(); return go(); } if (b.dataset.d) { const i = b.parentElement.querySelector("input"); i.value = Math.max(+i.min || 0, (+i.value || 0) + +b.dataset.d); go(); } });
-$("#reset").addEventListener("click", () => { setI(EX); render(); });
+$("#f").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.s) { $("#S").value = fmt(b.dataset.s * 1e6); sync(); return go(); } if (b.dataset.d) { const i = b.parentElement.querySelector("input"); if (i.readOnly) return; i.value = Math.max(+i.min || 0, (+i.value || 0) + +b.dataset.d); go(); } });
+$("#reset").addEventListener("click", () => { if (ME) return applyMe(ME); setI(EX); render(); });
+/* ===== Số liệu từng nhân viên: mã hóa AES-GCM, khóa sinh từ mã nhân viên (PBKDF2) ===== */
+const DATA = {"ky": "2026-11", "salt": "fxRM5E80xrIZay2sc7V3cw==", "iter": 600000, "items": [{"iv": "a/QqOkdLO+DXKcDw", "ct": "1kWm2ize37+nv0XAgGbKxQyRsbRjpIEOdcj6AAoWmjCfsFuIHmD2E1Vy0b/TWzvEWYFk2QtB7ZphgGKpJNxBQHbwNPabL8mGurbrRAMcE8xy9pX1RTz1splE/4sRa8O09cMHfhwQhGkTokNIatOZNW/ZSg5cgefW649LOgdyU0ZrgRQpKPD64ySOHbHHiB0EXXSheb0ouXwAALzmrvBQZAZIu5TMWlcGo8injxpPyWu/xIC7hsCNKFbXcOkQhTsmxdPSx7yxT2z3Li+iApns33jYE24UC35ZPTbz3J0eVKuy9n72RU9S2yGBdv98s3onrVc+kA0Xz8tA5O30g0gb5LA3ZvSgwoi8iGBbHiOwaVcy4NoHN8z9xS/yU/iE2Oma1C7aHppTljt0raywndC3twk7Qwbzfj08H7bKPYZneMwKCaAxRRj9uzYrypFGPe97xSyZu+nuI9mvSmvx9Nsr8hrLA6G7hkQWPsduVQwJQrXW1MmEG8YaDnlr4pmahWutuxT7uAuyW8leJIXhXF/AO82WQmW0pWgnTUeg2Bo3ZeXihrOVlk0rR3jgoB+JG21JwXxImjZSa+YwuMdYyZLXIZsvyjUxQRb4tZEG9tg="}, {"iv": "hZ1WpYh9V7DF665i", "ct": "GSe+opszHK3cypSYQuztTy0lUMSr+OAfytMo1KaSMJfrPjrK8MWFGNuphqPFaerr6dcNs0vnwHCsXW7EGDjHLhO2wZw4G6rmd/LMFFjJzlXhPKlQ3ZmkNlGcNXcfShrOCnzmAZUOtJ8dXfelnBBwI18BwQt3U86MNejQ705AoU5vQFE706RPvaG2l3dv4sFEvbYhcsrskdNHOggWAtgqD7rPppKi+eGuYLI7P+92jLqiiKtU3XIVZwN6RzfrG6N3M0AxOBNLgYHkGndIk0EZJXsyQojxtu1O/d7OmpAwjIYElJKDAGqcNnipSiXE9o4uayrm2HrwkFKQq6COjC6Vzv2jQd+GUg/nPo22PQ31OzNb5C5/haVK7gDbJjIVc2fGb0H9OLMqt0CryhH3IdRggLPO7TDDW8Q2/wVjXWTigvRdKe1BrRcqKYhy9pODjls22q6qZTJlTzENQ7blymT8slbbyzKdxh4Y1jhcQ3KRrLcazYtYCKMptxOhDk2qNBf72AG2r3DkYGdxx4xoFMHFQ2TzjIK08JegQx5RMI+adXIEgmZDQz3vic4B8DrfBBIIDuYEoVJWsYMZS84IOAJGVLMSTk5m+85tB6Ui"}]};
+let ME = null;
+const b64 = (x) => Uint8Array.from(atob(x), (c) => c.charCodeAt(0));
+const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+async function unlock(code) {
+  code = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (code.length < 8) return null;
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(DATA.salt), iterations: DATA.iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  for (const it of DATA.items) { try { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(it.iv) }, key, b64(it.ct)))); } catch {} }
+  return null;
+}
+const FLD = { S: ["kiotviet", "doanh_so_thuan"], K: ["kiotviet", "khach_moi_co_mua"], T: ["ke_toan_bo_sung", "chi_tieu_thang"], G: ["ke_toan_bo_sung", "chi_tieu_khach_moi"], N: ["ke_toan_bo_sung", "tong_bill"], T1: ["ke_toan_bo_sung", "bill_tre_1_ngay"], T2: ["ke_toan_bo_sung", "bill_tre_hon_1_ngay"], D: ["ke_toan_bo_sung", "no_den_han"], P: ["ke_toan_bo_sung", "da_thu"] };
+function applyMe(p) {
+  const d = getI(), miss = [];
+  for (const [k, [g, f]] of Object.entries(FLD)) { const v = p[g][f], el = $("#" + k); el.readOnly = v != null; el.classList.toggle("lk", v != null); if (v != null) d[k] = v; else miss.push(NAME[k]); }
+  if (p.ke_toan_bo_sung.tong_bill === 0) d.kb = true; if (p.ke_toan_bo_sung.no_den_han === 0) d.kn = true;
+  setI(d); $("#rS").disabled = $("#S").readOnly; $("#rP").disabled = $("#P").readOnly; $("#chips").style.display = $("#S").readOnly ? "none" : "";
+  const kv = p.kiotviet, ky = DATA.ky.split("-").reverse().join("/");
+  $("#lgForm").style.display = "none";
+  $("#lgMsg").innerHTML = `Xin chào <b>${esc(p.ten)}</b>. Số liệu tháng ${ky} từ KiotViet đã được điền sẵn (ô nền xanh, không sửa được). <button type="button" class="sm" id="lgOff">Thoát</button>`;
+  $("#lgOut").innerHTML = `<div class="facts">
+   <div><span>Doanh thu</span><b>${vnd(kv.doanh_thu)}</b></div>
+   <div><span>Trả hàng</span><b>${vnd(kv.tra_hang)}</b></div>
+   <div><span>Doanh số thuần (tính KPI)</span><b>${vnd(kv.doanh_so_thuan)}</b></div>
+   <div><span>Khách mới tạo / có mua</span><b>${kv.khach_moi_tao} / ${kv.khach_moi_co_mua}</b></div>
+   <div><span>Nợ đang phụ trách (${esc(p.ngay_no || "")})</span><b>${vnd(kv.no_dang_phu_trach_21_12)}</b></div>
+   <div><span>Số khách đang nợ / nợ quá 30 ngày</span><b>${kv.so_khach_no} / ${vnd(kv.no_qua_30_ngay)}</b></div></div>` +
+   (miss.length ? `<div class="miss">Kế toán chưa chốt: <b>${esc(miss.join(", "))}</b>. Anh chị tạm nhập các ô này để xem thử, số chính thức sẽ cập nhật sau.</div>` : "");
+  $("#lgOff").addEventListener("click", () => location.reload());
+  render();
+}
+if (DATA && DATA.items.length) {
+  $("#lgKy").textContent = "Tháng " + DATA.ky.split("-").reverse().join("/");
+  const go2 = async () => { const c = $("#code").value; $("#lgGo").disabled = true; $("#lgMsg").textContent = "Đang mở…";
+    try { const p = await unlock(c); if (p) { ME = p; applyMe(p); } else $("#lgMsg").textContent = "Mã không đúng. Kiểm tra lại hoặc hỏi kế toán."; }
+    catch { $("#lgMsg").textContent = "Trình duyệt này không mở được dữ liệu. Hãy dùng Chrome hoặc Safari bản mới."; }
+    $("#lgGo").disabled = false; };
+  $("#lgGo").addEventListener("click", go2); $("#code").addEventListener("keydown", (e) => { if (e.key === "Enter") go2(); });
+} else $("#login").hidden = true;
 render();
 }
 </script>
