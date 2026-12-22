@@ -16,6 +16,12 @@ async function writeLive(keys, oldLive, tenMa = {}, months) {
     for (const f of months) {
       const chot = String(f.chot_so_luc || "").replace("T", " ");
       if (f.cong_no_kh) { if (ma === "GD") cur.no_kh = f.cong_no_kh; continue; } // công nợ từng khách: chỉ gói GD
+      if (f.thu_no) { // thu nợ theo hóa đơn (tên khách, không SĐT): chỉ gói GD
+        if (ma === "GD") { const x = f.thu_no; (cur.thang[x.ky] ||= {}).thu_no = { chot: String(x.chot_so_luc || "").replace("T", " "), tam_tinh: !!x.thang_chua_ket_thuc,
+          hd: x.hd.map((h) => ({ hd: h.ma_hd, loai: h.loai, ngay: String(h.ngay_ban || "").slice(0, 10), nv: h.nv || h.phu_trach_kh || "", kh: h.ma_kh || "", ten: h.ten_kh || "", tong: h.tong || 0, dau: h.con_no_dau_thang || 0, ps: h.phat_sinh_trong_thang || 0, cuoi: h.con_no_cuoi_ky || 0,
+            tt: (h.thanh_toan || []).map((t) => [String(t.ngay).slice(0, 10), t.so_tien, t.loai || ""]) })) }; }
+        continue;
+      }
       if (ma === "GD") {
         const t = (cur.thang[f.ky] ||= {});
         if (f.don) t.sdt = { ...(t.sdt || {}), ...Object.fromEntries(f.don.filter((d) => d.ma_kh && d.sdt).map((d) => [d.ma_kh, d.sdt])) };
@@ -39,6 +45,6 @@ module.exports = { writeLive };
 if (require.main === module) (async () => {
   const [, , kF, inF, outF, tmF, ...files] = process.argv;
   const old = inF !== "-" && fs.existsSync(inF) ? JSON.parse(fs.readFileSync(inF, "utf8")) : null;
-  const L = await writeLive(JSON.parse(fs.readFileSync(kF, "utf8")), old, JSON.parse(fs.readFileSync(tmF, "utf8")), files.map((f) => { const x = JSON.parse(fs.readFileSync(f, "utf8")); return x.khach && x.tong_no != null ? { cong_no_kh: x } : x; }));
+  const L = await writeLive(JSON.parse(fs.readFileSync(kF, "utf8")), old, JSON.parse(fs.readFileSync(tmF, "utf8")), files.map((f) => { const x = JSON.parse(fs.readFileSync(f, "utf8")); return x.khach && x.tong_no != null ? { cong_no_kh: x } : Array.isArray(x.hd) && x.ky ? { thu_no: x } : x; }));
   fs.writeFileSync(outF, JSON.stringify(L)); console.log("ok", L.luc, Object.keys(L.nv).length, "nhân viên");
 })().catch((e) => { console.error("LỖI", e.message); process.exit(1); });
