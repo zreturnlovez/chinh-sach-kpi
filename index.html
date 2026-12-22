@@ -156,6 +156,16 @@ section.pg{display:none}section.pg.cur{display:block}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.meters,.podium{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.k-2,.f2{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .zalo{display:inline-block;padding:2px 9px;border-radius:999px;background:#0068ff;color:#fff!important;font-size:12px;font-weight:700;text-decoration:none;margin-left:4px}.zalo:hover{background:#0050c8}
+.taptu{background:#f59e0b!important;color:#0b1f3a!important;font-weight:800;margin:6px 0 10px}
+.tt{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:18px;align-items:start}@media(max-width:900px){.tt{grid-template-columns:1fr}}
+.tt .sl{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}
+.tt .sl label{display:flex;justify-content:space-between;font-weight:700;margin:0}.tt .sl label b{color:var(--blue)}.tt .sl input{width:100%}
+.tt .ex{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px}
+.tt .ex .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.tt .ex .h b{font-size:20px}.tt .ex p{margin:6px 0 0;color:var(--mute);font-size:14px}
+table.one th:nth-child(2),table.one td:nth-child(2){display:none}
+.src{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap}.src.auto{background:#e8f0ff;color:#1d4ed8}.src.tay{background:#fff1db;color:#9a5b00}.src.thieu{background:#fde8e8;color:#b42318}
+.thg{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:1000px){.thg{grid-template-columns:1fr}}
+.throw{display:grid;grid-template-columns:1.3fr auto auto;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);align-items:center}.throw:last-child{border:0}.throw b{text-align:right}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -199,7 +209,7 @@ const cmp = (a, b) => { const x = a.n * b.d - b.n * a.d; return x > 0n ? 1 : x <
 const fmin = (a, b) => (cmp(a, b) <= 0 ? a : b), fmax = (a, b) => (cmp(a, b) >= 0 ? a : b);
 const vnd0 = (f) => Number((2n * f.n + f.d) / (2n * f.d)), toNum = (f) => Number(f.n) / Number(f.d);
 let C = null;
-const setC = (cfg) => { const t = cfg.THANG; C = { moc: cfg.moc, bps: t.ty_le_bps, w: t.trong_so, tre1: t.hd_tru_tre_1_ngay, tre2: t.hd_tru_tre_hon, no_san: t.no_san_pct, trach_nhiem: t.trach_nhiem, quy: t.quy_toi_da, mo_tu: t.bat_dau_pct, hh_san: t.hh_san_pct, giu: t.giu_no_pct ?? 100, xl: t.xep_loai }; };
+const setC = (cfg) => { const t = cfg.THANG; C = { moc: cfg.moc, bps: t.ty_le_bps, w: t.trong_so, tre1: t.hd_tru_tre_1_ngay, tre2: t.hd_tru_tre_hon, no_san: t.no_san_pct, trach_nhiem: t.trach_nhiem, quy: t.quy_toi_da, mo_tu: t.bat_dau_pct, hh_san: t.hh_san_pct, giu: t.giu_no_pct ?? 100, xl: t.xep_loai, moi: t.cong_thuc !== "cu", pbd: t.pa_bat_dau_pct ?? 50, pquy: t.pa_quy ?? 1000000, pno: t.pa_thuong_no_pct ?? 60, pbao: t.pa_hd_bao ?? 200000, pdung: t.pa_hd_dung ?? 300000, pbac: String(t.pa_no_bac || "70:30, 80:50, 90:80, 100:100").split(",").map((x) => x.split(":").map(Number)).sort((a, b) => b[0] - a[0]) }; };
 const tiers = (x) => { const lo = [0, ...C.moc], hi = [...C.moc, Infinity]; return C.bps.map((r, i) => { const part = Math.max(0, Math.min(x, hi[i]) - lo[i]); return { tu: lo[i], den: hi[i], bps: r, phan: part, f: F(B(part) * B(r), 10000) }; }); };
 const hh = (x) => vnd0(tiers(x).reduce((s, t) => add(s, t.f), F(0)));
 const ok = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0;
@@ -220,6 +230,13 @@ function calc(d) {
   const goc = hh(d.S), loai = vnd0(F(B(Math.min(d.O || 0, d.S)) * B(C.giu), 100)), hhB = hh(d.S - loai), he = add(F(C.hh_san, 100), mul(F(100 - C.hh_san, 100), kd));
   const hoa_hong = vnd0(mul(F(hhB), he)), trach_nhiem = vnd0(mul(F(C.trach_nhiem), kd)), quy = mul(F(C.quy), fDs), thuong = vnd0(mul(quy, kd));
   const diem = vnd0(mul(diemF, F(100))) / 100;
+  if (C.moi) { // cách anh chốt 22/12: sai việc nào chỉ mất tiền việc đó, không nhân điểm
+    const ht = d.S / d.T, b0 = C.pbd / 100, mo = b0 >= 1 ? (ht >= 1 ? 1 : 0) : Math.max(0, Math.min(1, (ht - b0) / (1 - b0)));
+    const tl = d.D ? d.P / d.D : 1, hsNo = ((C.pbac.find(([a]) => tl * 100 >= a - 1e-9) || [0, 0])[1]) / 100, hsK = Math.min(1, d.K / d.G);
+    const quyM = C.pquy * mo, tNo = Math.round(quyM * C.pno / 100 * hsNo), tK = Math.round(quyM * (1 - C.pno / 100) * hsK);
+    const tn = d.N ? Math.round(C.pbao * (d.N - d.T2) / d.N) + Math.round(C.pdung * (d.N - d.T1 - d.T2) / d.N) : 0;
+    return { moi: 1, diem, xl: C.xl.find(([m]) => diem >= m)[1], pHd: toNum(pHd), pNo: toNum(pNo), pK: toNum(pK), goc, loai, giu: goc - hhB, hhB, he: 1, hoa_hong: hhB, trach_nhiem: tn, quy: Math.round(quyM), tNo, tK, tl, thuong: tNo + tK, tong: hhB + tn + tNo + tK, bac: tiers(d.S).map((t) => ({ ...t, tien: vnd0(t.f) })) };
+  }
   return { diem, xl: C.xl.find(([m]) => diem >= m)[1], pHd: toNum(pHd), pNo: toNum(pNo), pK: toNum(pK), goc, loai, giu: goc - hhB, hhB, he: toNum(he), hoa_hong, trach_nhiem, quy: vnd0(quy), thuong, tong: hoa_hong + trach_nhiem + thuong, bac: tiers(d.S).map((t) => ({ ...t, tien: vnd0(t.f) })) };
 }
 /* ===== Khóa dữ liệu ===== */
@@ -286,6 +303,9 @@ function renderMe() {
     rec = { st: "thieu", ...(rec || {}), input: { ...(rec?.input || {}), S: sum("thuan") }, nguon: lmk.chot && lmk.tam_tinh ? `KiotViet, tạm tính đến ${fmtChot(lmk.chot)}` : rec?.nguon || "KiotViet" };
     if (Object.values(lmk.ngay || {}).some((d) => d.khach_moi != null) && !lmk.khong_dung_khach_moi) rec.input.K = sum("khach_moi");
   }
+  const phieu = rec?.phieu ? `<div class="card" style="border:2px solid #f59e0b"><h3>Phiếu lương tháng ${k.slice(5)}/${k.slice(0, 4)}</h3><p class="note">Giám đốc đã duyệt · ${esc(rec.phieu.cong_thuc || "")} · ${esc(rec.phieu.luc || "")}</p>
+    ${rec.phieu.lines.map((x) => `<div class="ln"><span>${esc(x.ten)}${x.ly ? `<small>${esc(x.ly)}</small>` : ""}</span><b${x.tien < 0 ? ' style="color:#b91c1c"' : ""}>${vnd(x.tien)}</b></div>`).join("")}
+    <div class="ln" style="font-size:18px"><span><b>Tổng lương nhận</b><small>Chưa trừ BHXH, thuế TNCN nếu có</small></span><b>${vnd(rec.phieu.tong)}</b></div></div>` : "";
   if (!rec) { body.innerHTML = `<div class="card"><h2>Chưa có số liệu</h2><p class="note">Kế toán chưa nạp số tháng nào cho anh/chị.</p></div>`; return; }
   const w = C.w, i = { ...rec.input }; if (i.T == null) i.T = m.T; if (i.G == null) i.G = m.G;
   const kmNA = k < "2027-01"; if (kmNA) { i.K = 1; i.G = 1; }
@@ -317,7 +337,7 @@ function renderMe() {
   }
   h += khachCard(k);
   h += `<details class="card"><summary><b>Cách tính KPI</b></summary><ul><li>Hoa hồng lũy tiến từng phần: ${C.bps.map((b) => (b / 100).toLocaleString("vi-VN") + "%").join(" → ")} theo các mốc ${C.moc.map((x) => tr(x)).join(", ")}.</li><li>Điểm KPI 100: hóa đơn ${w.hoa_don} (trễ 1 ngày trừ ${C.tre1}, trễ lâu trừ ${C.tre2} mỗi bill), thu nợ ${w.thu_no} (thiếu mỗi 1% trừ ${n2(w.thu_no / (100 - C.no_san))}), khách mới ${w.khach_moi} (khách mới = tạo hồ sơ và mua lần đầu trong cùng tháng, tính từ 01/2027).</li><li>Hoa hồng nhận = theo bảng × (${C.hh_san}% + ${100 - C.hh_san}% × điểm). Trách nhiệm ${vnd(C.trach_nhiem)} × điểm. Thưởng = quỹ ${vnd(C.quy)} mở theo % chỉ tiêu × điểm.</li></ul></details>`;
-  body.innerHTML = h;
+  body.innerHTML = phieu + h;
 }
 // Thống kê khách mua: thangDon = {ky: [đơn]} của một hoặc nhiều người bán
 function khachStats(thangDon, k) {
