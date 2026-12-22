@@ -34,11 +34,26 @@ async function all(tok, path, params) {
     const inv = await all(tok, "invoices", { fromPurchaseDate: `${ky}-01T00:00:00`, toPurchaseDate: to });
     const ret = await all(tok, "returns", { fromReturnDate: `${ky}-01T00:00:00`, toReturnDate: to }).catch(() => []);
     const nv = {};
-    const addTo = (name, day, f, v) => { if (!names[name] || !day.startsWith(ky)) return; const n = (nv[name] ||= { nv: name, ngay: {} }); const d = (n.ngay[day] ||= { thuan: 0, so_hd: 0 }); d[f] += v; };
+    const addTo = (name, day, f, v) => { if (!names[name] || !day.startsWith(ky)) return; const n = (nv[name] ||= { nv: name, ngay: {} }); const d = (n.ngay[day] ||= { thuan: 0, so_hd: 0, khach_moi: 0 }); d[f] = (d[f] || 0) + v; };
     for (const x of inv) { if (x.status !== 1) continue; const day = String(x.purchaseDate).slice(0, 10); addTo(x.soldByName, day, "thuan", Math.round(x.total || 0)); addTo(x.soldByName, day, "so_hd", 1); }
     for (const x of ret) { if (x.status !== 1) continue; const day = String(x.returnDate || x.purchaseDate).slice(0, 10); addTo(x.soldByName || x.receivedByName, day, "thuan", -Math.round(x.totalPayment ?? x.returnTotal ?? 0)); }
+    // Khách mới (anh chốt 22/12): hồ sơ tạo trong tháng VÀ giao dịch đầu tiên trong tháng, trước đó chưa từng mua.
+    const first = {};
+    for (const x of inv) { if (x.status !== 1 || !x.customerId || !names[x.soldByName]) continue; const day = String(x.purchaseDate).slice(0, 10); if (!first[x.customerId] || day < first[x.customerId].day) first[x.customerId] = { day, nv: x.soldByName }; }
+    let km = 0;
+    for (const [id, f] of Object.entries(first)) {
+      try {
+        const r = await fetch(`https://public.kiotapi.com/customers/${id}`, { headers: { Retailer: env("KIOTVIET_RETAILER"), Authorization: "Bearer " + tok } });
+        if (!r.ok) continue; const cus = await r.json();
+        if (!String(cus.createdDate || "").startsWith(ky)) continue;
+        const before = await all(tok, "invoices", { customerIds: id, toPurchaseDate: `${ky}-01T00:00:00`, fromPurchaseDate: "2020-01-01T00:00:00" });
+        if (before.some((b) => b.status === 1)) continue;
+        addTo(f.nv, f.day, "khach_moi", 1); km++;
+      } catch {}
+    }
+    for (const n of Object.values(nv)) for (const d of Object.values(n.ngay)) d.khach_moi ??= 0;
     months.push({ ky, chot_so_luc: cur ? `${ky}-${pad(now.getUTCDate())} ${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}` : "", thang_chua_ket_thuc: cur, nhan_vien: Object.values(nv) });
-    console.log(`${ky}: ${inv.length} hóa đơn, ${ret.length} phiếu trả, ${Object.keys(nv).length} nhân viên khớp tên`);
+    console.log(`${ky}: ${inv.length} hóa đơn, ${ret.length} phiếu trả, ${Object.keys(nv).length} nhân viên khớp tên, ${km} khách mới`);
   }
   const old = fs.existsSync("live.json") ? JSON.parse(fs.readFileSync("live.json", "utf8")) : null;
   fs.writeFileSync("live.json", JSON.stringify(await writeLive(keys, old, {}, months)));
