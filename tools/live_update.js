@@ -16,6 +16,12 @@ async function writeLive(keys, oldLive, tenMa = {}, months) {
     for (const f of months) {
       const chot = String(f.chot_so_luc || "").replace("T", " ");
       if (f.cong_no_kh) { if (ma === "GD") cur.no_kh = f.cong_no_kh; continue; } // công nợ từng khách: chỉ gói GD
+      if (f.cham_cong) { // chấm công: chỉ gói GD (số ngày, không chi tiết giờ)
+        if (ma === "GD") { const x = f.cham_cong; (cur.thang[x.ky] ||= {}).cham_cong = { chot: String(x.chot_so_luc || "").replace("T", " "), tam_tinh: !!x.thang_chua_ket_thuc,
+          nv: Object.fromEntries(x.nv.map((n) => [n.ten, { chuan: n.ngay_cong_chuan, cong: n.ngay_cong_thuc_te, phep: n.nghi_phep || 0, kp: n.nghi_khong_phep || 0, nghi: n.nghi_tong || 0, xem: n.chua_cham_cong_can_xem || 0, tre: n.di_tre_lan || 0, tre_phut: n.di_tre_tong_phut || 0,
+            xem_ngay: (n.chi_tiet || []).filter((c) => /chua_cham|can_xem/.test(JSON.stringify(c))).map((c) => c.ngay).filter(Boolean) }])) }; }
+        continue;
+      }
       if (f.thu_no) { // thu nợ theo hóa đơn (tên khách, không SĐT): chỉ gói GD
         if (ma === "GD") { const x = f.thu_no; (cur.thang[x.ky] ||= {}).thu_no = { chot: String(x.chot_so_luc || "").replace("T", " "), tam_tinh: !!x.thang_chua_ket_thuc,
           hd: x.hd.map((h) => ({ hd: h.ma_hd, loai: h.loai, ngay: String(h.ngay_ban || "").slice(0, 10), nv: h.nv || h.phu_trach_kh || "", kh: h.ma_kh || "", ten: h.ten_kh || "", tong: h.tong || 0, dau: h.con_no_dau_thang || 0, ps: h.phat_sinh_trong_thang || 0, cuoi: h.con_no_cuoi_ky || 0,
@@ -45,6 +51,6 @@ module.exports = { writeLive };
 if (require.main === module) (async () => {
   const [, , kF, inF, outF, tmF, ...files] = process.argv;
   const old = inF !== "-" && fs.existsSync(inF) ? JSON.parse(fs.readFileSync(inF, "utf8")) : null;
-  const L = await writeLive(JSON.parse(fs.readFileSync(kF, "utf8")), old, JSON.parse(fs.readFileSync(tmF, "utf8")), files.map((f) => { const x = JSON.parse(fs.readFileSync(f, "utf8")); return x.khach && x.tong_no != null ? { cong_no_kh: x } : Array.isArray(x.hd) && x.ky ? { thu_no: x } : x; }));
+  const L = await writeLive(JSON.parse(fs.readFileSync(kF, "utf8")), old, JSON.parse(fs.readFileSync(tmF, "utf8")), files.map((f) => { const x = JSON.parse(fs.readFileSync(f, "utf8")); return x.khach && x.tong_no != null ? { cong_no_kh: x } : Array.isArray(x.hd) && x.ky ? { thu_no: x } : Array.isArray(x.nv) && x.nv[0] && "nghi_tong" in x.nv[0] ? { cham_cong: x } : x; }));
   fs.writeFileSync(outF, JSON.stringify(L)); console.log("ok", L.luc, Object.keys(L.nv).length, "nhân viên");
 })().catch((e) => { console.error("LỖI", e.message); process.exit(1); });
