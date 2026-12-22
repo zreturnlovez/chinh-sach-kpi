@@ -14,24 +14,26 @@ async function writeLive(keys, oldLive, tenMa = {}, months) {
     const id = await liveId(ma); let cur = { ma, thang: {} };
     if (oldLive?.nv?.[id]) try { cur = await unseal(ub(k), oldLive.nv[id]); } catch {}
     for (const f of months) {
-      const chot = String(f.chot_so_luc || "").replace("T", " ");
+      const ts = (x) => String(x || "").replace("T", " ").slice(0, 16), inner = f.vat || f.thu_no || f.cham_cong || f.cong_no_kh || f;
+      const chot = [ts(inner.chot_so_luc), ts(inner.du_lieu_toi), ts(inner.dong_bo_luc)].sort().pop(); // giờ đọc mới nhất của tệp
+      if (f.cong_no_kh && chot) f.cong_no_kh.chot_so_luc = chot;
       if (f.cong_no_kh) { if (ma === "GD") cur.no_kh = f.cong_no_kh; continue; } // công nợ từng khách: chỉ gói GD
       if (f.vat) { // hóa đơn VAT từ app hepony: chỉ gói GD
-        if (ma === "GD") { const x = f.vat; (cur.thang[x.ky] ||= {}).vat = { chot: String(x.chot_so_luc || "").replace("T", " "), tam_tinh: !!x.thang_chua_ket_thuc,
+        if (ma === "GD") { const x = f.vat; (cur.thang[x.ky] ||= {}).vat = { chot, tam_tinh: !!x.thang_chua_ket_thuc,
           hd: x.hd.map((h) => ({ hd: h.ma_don, ngay: String(h.ngay_ban || "").slice(0, 10), nv: h.nv || "", kh: h.ma_kh || "", ten: h.ten_kh || "", tien: h.tien || 0, tt: h.trang_thai, gui: h.ngay_gui_ke_toan || null, xuat: h.ngay_xuat || null, so: h.so_hd_vat || "" })) }; }
         else { const x = f.vat, mine = x.hd.filter((h) => tenMa[h.nv] === ma); // sale: chỉ hóa đơn của chính mình, không tiền, không SĐT
-          if (mine.length || cur.thang[x.ky]?.vat) (cur.thang[x.ky] ||= {}).vat = { chot: String(x.chot_so_luc || "").replace("T", " "), tam_tinh: !!x.thang_chua_ket_thuc,
+          if (mine.length || cur.thang[x.ky]?.vat) (cur.thang[x.ky] ||= {}).vat = { chot, tam_tinh: !!x.thang_chua_ket_thuc,
             hd: mine.map((h) => ({ hd: h.ma_don, ngay: String(h.ngay_ban || "").slice(0, 10), kh: h.ma_kh || "", ten: h.ten_kh || "", tt: h.trang_thai, gui: h.ngay_gui_ke_toan || null, xuat: h.ngay_xuat || null })) }; }
         continue;
       }
       if (f.cham_cong) { // chấm công: chỉ gói GD (số ngày, không chi tiết giờ)
-        if (ma === "GD") { const x = f.cham_cong; (cur.thang[x.ky] ||= {}).cham_cong = { chot: String(x.chot_so_luc || "").replace("T", " "), tam_tinh: !!x.thang_chua_ket_thuc,
+        if (ma === "GD") { const x = f.cham_cong; (cur.thang[x.ky] ||= {}).cham_cong = { chot, tam_tinh: !!x.thang_chua_ket_thuc,
           nv: Object.fromEntries(x.nv.map((n) => [n.ten, { chuan: n.ngay_cong_chuan, cong: n.ngay_cong_thuc_te, phep: n.nghi_phep || 0, kp: n.nghi_khong_phep || 0, nghi: n.nghi_tong || 0, xem: n.chua_cham_cong_can_xem || 0, tre: n.di_tre_lan || 0, tre_phut: n.di_tre_tong_phut || 0,
             xem_ngay: (n.chi_tiet || []).filter((c) => /can_xem/.test(c.trang_thai || "")).map((c) => c.ngay).filter(Boolean) }])) }; }
         continue;
       }
       if (f.thu_no) { // thu nợ theo hóa đơn (tên khách, không SĐT): chỉ gói GD
-        if (ma === "GD") { const x = f.thu_no; (cur.thang[x.ky] ||= {}).thu_no = { chot: String(x.chot_so_luc || "").replace("T", " "), tam_tinh: !!x.thang_chua_ket_thuc,
+        if (ma === "GD") { const x = f.thu_no; (cur.thang[x.ky] ||= {}).thu_no = { chot, tam_tinh: !!x.thang_chua_ket_thuc,
           hd: x.hd.map((h) => ({ hd: h.ma_hd, loai: h.loai, ngay: String(h.ngay_ban || "").slice(0, 10), nv: h.nv || h.phu_trach_kh || "", kh: h.ma_kh || "", ten: h.ten_kh || "", tong: h.tong || 0, dau: h.con_no_dau_thang || 0, ps: h.phat_sinh_trong_thang || 0, cuoi: h.con_no_cuoi_ky || 0,
             tt: (h.thanh_toan || []).map((t) => [String(t.ngay).slice(0, 10), t.so_tien, t.loai || ""]) })) }; }
         continue;
@@ -50,7 +52,7 @@ async function writeLive(keys, oldLive, tenMa = {}, months) {
       }
       if (!f.nhan_vien) continue;
       const r = f.nhan_vien.find((x) => tenMa[x.nv] === ma); if (!r) continue;
-      cur.thang[f.ky] = { ...(cur.thang[f.ky] || {}), ngay: r.ngay, chot: (f.chot_so_luc || "").replace(/^(\d+)-(\d+)-(\d+) (.*)$/, "$1-$2-$3 $4"), tam_tinh: !!f.thang_chua_ket_thuc, khong_dung_khach_moi: !!f.khong_dung_khach_moi || process.env.NO_LIVE_K === "1" };
+      cur.thang[f.ky] = { ...(cur.thang[f.ky] || {}), ngay: r.ngay, chot, tam_tinh: !!f.thang_chua_ket_thuc, khong_dung_khach_moi: !!f.khong_dung_khach_moi || process.env.NO_LIVE_K === "1" };
     }
     out.nv[id] = await seal(ub(k), cur);
   }
