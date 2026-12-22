@@ -43,11 +43,11 @@ async function all(tok, path, params) {
     const ret = await all(tok, "returns", { fromReturnDate: `${ky}-01T00:00:00`, toReturnDate: to }).catch(() => []);
     const nv = {};
     const addTo = (name, day, f, v) => { if (!names[name] || !day.startsWith(ky)) return; const n = (nv[name] ||= { nv: name, ngay: {} }); const d = (n.ngay[day] ||= { thuan: 0, so_hd: 0, khach_moi: 0 }); d[f] = (d[f] || 0) + v; };
-    for (const x of inv) { if (x.status !== 1) continue; const day = String(x.purchaseDate).slice(0, 10); addTo(x.soldByName, day, "thuan", Math.round(x.total || 0)); addTo(x.soldByName, day, "so_hd", 1); }
+    for (const x of inv) { if (x.status === 2) continue; const day = String(x.purchaseDate).slice(0, 10); addTo(x.soldByName, day, "thuan", Math.round(x.total || 0)); addTo(x.soldByName, day, "so_hd", 1); }
     for (const x of ret) { if (x.status !== 1) continue; const day = String(x.returnDate || x.purchaseDate).slice(0, 10); addTo(x.soldByName || x.receivedByName, day, "thuan", -Math.round(x.totalPayment ?? x.returnTotal ?? 0)); }
     // Khách mới (anh chốt 22/12): hồ sơ tạo trong tháng VÀ giao dịch đầu tiên trong tháng, trước đó chưa từng mua.
     const first = {};
-    for (const x of inv) { if (x.status !== 1 || !x.customerId || !names[x.soldByName]) continue; const day = String(x.purchaseDate).slice(0, 10); if (!first[x.customerId] || day < first[x.customerId].day) first[x.customerId] = { day, nv: x.soldByName }; }
+    for (const x of inv) { if (x.status === 2 || !x.customerId || !names[x.soldByName]) continue; const day = String(x.purchaseDate).slice(0, 10); if (!first[x.customerId] || day < first[x.customerId].day) first[x.customerId] = { day, nv: x.soldByName }; }
     // Anh chốt: mọi khách đến hết 12/2026 là khách cũ; chỉ tính từ 01/2027. Danh sách tên/SĐT chỉ vào gói giám đốc (khóa GD).
     let km = 0; const gd = [];
     const H = { Retailer: env("KIOTVIET_RETAILER"), Authorization: "Bearer " + tok };
@@ -72,7 +72,7 @@ async function all(tok, path, params) {
     for (const n of Object.values(nv)) for (const d of Object.values(n.ngay)) d.khach_moi ??= 0;
     // danh sách đơn từng người bán (cho bảng khách mua hàng); không có SĐT
     const don = [];
-    for (const x of inv) if (x.status === 1 && names[x.soldByName]) don.push({ hd: x.code || "", ngay: String(x.purchaseDate).slice(0, 10), nv: x.soldByName, ma_kh: x.customerCode || "", ten_kh: x.customerName || "Khách lẻ", tien: Math.round(x.total || 0), loai: "ban" });
+    for (const x of inv) if (x.status !== 2 && names[x.soldByName]) don.push({ hd: x.code || "", ngay: String(x.purchaseDate).slice(0, 10), nv: x.soldByName, ma_kh: x.customerCode || "", ten_kh: x.customerName || "Khách lẻ", tien: Math.round(x.total || 0), loai: "ban" });
     for (const x of ret) { const who = x.soldByName || x.receivedByName; if (x.status === 1 && names[who]) don.push({ hd: x.code || "", ngay: String(x.returnDate || x.purchaseDate).slice(0, 10), nv: who, ma_kh: x.customerCode || "", ten_kh: x.customerName || "Khách lẻ", tien: -Math.round(x.totalPayment ?? x.returnTotal ?? 0), loai: "tra" }); }
     months.push({ ky, don, chot_so_luc: cur ? `${ky}-${pad(now.getUTCDate())} ${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}` : "", thang_chua_ket_thuc: cur, nhan_vien: Object.values(nv), gd_khach: ky >= KM_TU ? gd : null });
     console.log(`${ky}: ${inv.length} hóa đơn, ${ret.length} phiếu trả, ${Object.keys(nv).length} nhân viên khớp tên, ${km} khách mới`);

@@ -353,7 +353,7 @@ function khachCard(k) {
   if (!TD[k]) return "";
   const st = khachStats(TD, k), cu = st.rows.filter((r) => r.mua_thang_truoc).length;
   return `<div class="card"><div class="bar-h"><h3 style="margin:0">Khách mua hàng của anh/chị tháng ${k.slice(5)}</h3><span class="note">${st.rows.length} khách · ${st.rows.reduce((a, r) => a + r.n, 0)} đơn${st.coThangTruoc ? ` · ${cu} khách tháng trước cũng mua` : ""}</span></div>
-   ${khachTable(st)}<details style="margin-top:10px"><summary><b>Khách mua theo từng ngày</b></summary>${ngayTable(TD[k])}</details></div>`;
+   <details style="margin-top:10px"><summary><b>Xem danh sách ${st.rows.length} khách</b></summary>${khachTable(st)}</details><details style="margin-top:10px"><summary><b>Khách mua theo từng ngày</b></summary>${ngayTable(TD[k])}</details></div>`;
 }
 $("#meKy").addEventListener("change", renderMe);
 $("#meOut").addEventListener("click", () => { sessionStorage.clear(); location.reload(); });

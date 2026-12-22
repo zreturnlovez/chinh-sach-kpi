@@ -14,7 +14,7 @@ async function writeLive(keys, oldLive, tenMa = {}, months) {
     const id = await liveId(ma); let cur = { ma, thang: {} };
     if (oldLive?.nv?.[id]) try { cur = await unseal(ub(k), oldLive.nv[id]); } catch {}
     for (const f of months) {
-      const chot = f.chot_so_luc || "";
+      const chot = String(f.chot_so_luc || "").replace("T", " ");
       if (ma === "GD") {
         const t = (cur.thang[f.ky] ||= {});
         if (f.don) t.sdt = { ...(t.sdt || {}), ...Object.fromEntries(f.don.filter((d) => d.ma_kh && d.sdt).map((d) => [d.ma_kh, d.sdt])) };
@@ -22,9 +22,9 @@ async function writeLive(keys, oldLive, tenMa = {}, months) {
         continue;
       }
       if (f.don) { // đơn của người bán này (không có SĐT)
-        const mine = f.don.filter((d) => tenMa[d.nv] === ma).map((d) => ({ hd: d.hd, ngay: d.ngay, kh: d.ma_kh || "", ten: d.ten_kh || "Khách lẻ", tien: d.tien, tra: d.loai === "tra" ? 1 : 0 }));
-        const t = (cur.thang[f.ky] ||= {}); t.don = mine; t.chot = chot || t.chot; t.tam_tinh = !!f.thang_chua_ket_thuc;
-        if (!f.nhan_vien && (!t.ngay || !Object.keys(t.ngay).length || ma === "ADMIN")) { t.ngay = {}; for (const d of mine) { const x = (t.ngay[d.ngay] ||= { thuan: 0 }); x.thuan += d.tien; } }
+        const mine = f.don.filter((d) => tenMa[d.nv] === ma).map((d) => ({ hd: d.hd, ngay: String(d.ngay).slice(0, 10), kh: d.ma_kh || "", ten: d.ten_kh || "Khách lẻ", tien: d.tien, tra: d.loai === "tra" ? 1 : 0 }));
+        const t = (cur.thang[f.ky] ||= {}); t.don = mine; t.chot = chot || t.chot; t.tam_tinh = !!f.thang_chua_ket_thuc; if (f.du_lieu_toi) t.du_lieu_toi = String(f.du_lieu_toi).replace("T", " ");
+        if (!f.nhan_vien) { t.ngay = {}; for (const d of mine) { const x = (t.ngay[d.ngay] ||= { thuan: 0, so_hd: 0 }); x.thuan += d.tien; if (!d.tra) x.so_hd++; } }
       }
       if (!f.nhan_vien) continue;
       const r = f.nhan_vien.find((x) => tenMa[x.nv] === ma); if (!r) continue;
