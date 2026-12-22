@@ -70,7 +70,11 @@ async function all(tok, path, params) {
       } catch {}
     }
     for (const n of Object.values(nv)) for (const d of Object.values(n.ngay)) d.khach_moi ??= 0;
-    months.push({ ky, chot_so_luc: cur ? `${ky}-${pad(now.getUTCDate())} ${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}` : "", thang_chua_ket_thuc: cur, nhan_vien: Object.values(nv), gd_khach: ky >= KM_TU ? gd : null });
+    // danh sách đơn từng người bán (cho bảng khách mua hàng); không có SĐT
+    const don = [];
+    for (const x of inv) if (x.status === 1 && names[x.soldByName]) don.push({ hd: x.code || "", ngay: String(x.purchaseDate).slice(0, 10), nv: x.soldByName, ma_kh: x.customerCode || "", ten_kh: x.customerName || "Khách lẻ", tien: Math.round(x.total || 0), loai: "ban" });
+    for (const x of ret) { const who = x.soldByName || x.receivedByName; if (x.status === 1 && names[who]) don.push({ hd: x.code || "", ngay: String(x.returnDate || x.purchaseDate).slice(0, 10), nv: who, ma_kh: x.customerCode || "", ten_kh: x.customerName || "Khách lẻ", tien: -Math.round(x.totalPayment ?? x.returnTotal ?? 0), loai: "tra" }); }
+    months.push({ ky, don, chot_so_luc: cur ? `${ky}-${pad(now.getUTCDate())} ${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}` : "", thang_chua_ket_thuc: cur, nhan_vien: Object.values(nv), gd_khach: ky >= KM_TU ? gd : null });
     console.log(`${ky}: ${inv.length} hóa đơn, ${ret.length} phiếu trả, ${Object.keys(nv).length} nhân viên khớp tên, ${km} khách mới`);
   }
   const old = fs.existsSync("live.json") ? JSON.parse(fs.readFileSync("live.json", "utf8")) : null;

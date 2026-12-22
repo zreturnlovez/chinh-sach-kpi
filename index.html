@@ -313,8 +313,47 @@ function renderMe() {
     if (ops.length) h += `<div class="card"><h3>Cách tăng thu nhập nhanh nhất</h3>` + ops.sort((x, y) => y[1] - x[1]).slice(0, 4).map(([l, v]) => `<div class="opp"><div>${l}</div><b>+${vnd(v)}</b></div>`).join("") + `</div>`;
     h += `<div class="card"><h3>Hoa hồng từng bậc</h3>` + r.bac.map((t) => { const cap = t.den === Infinity ? null : t.den - t.tu, wd = cap ? Math.min(100, t.phan / cap * 100) : (t.phan > 0 ? 100 : 0); return `<div class="tier"><div>${t.den === Infinity ? "Trên " + tr(t.tu) : tr(t.tu).replace(" triệu", "") + "–" + tr(t.den)}<br><small class="note">${(t.bps / 100).toLocaleString("vi-VN")}%</small></div><div class="k-bar" style="height:14px"><i style="width:${wd}%;background:var(--blue)"></i></div><div class="amt">${vnd(t.tien)}</div></div>`; }).join("") + `</div>` + kvCard + `</div></div>`;
   }
+  h += khachCard(k);
   h += `<details class="card"><summary><b>Cách tính KPI</b></summary><ul><li>Hoa hồng lũy tiến từng phần: ${C.bps.map((b) => (b / 100).toLocaleString("vi-VN") + "%").join(" → ")} theo các mốc ${C.moc.map((x) => tr(x)).join(", ")}.</li><li>Điểm KPI 100: hóa đơn ${w.hoa_don} (trễ 1 ngày trừ ${C.tre1}, trễ lâu trừ ${C.tre2} mỗi bill), thu nợ ${w.thu_no} (thiếu mỗi 1% trừ ${n2(w.thu_no / (100 - C.no_san))}), khách mới ${w.khach_moi} (khách mới = tạo hồ sơ và mua lần đầu trong cùng tháng, tính từ 01/2027).</li><li>Hoa hồng nhận = theo bảng × (${C.hh_san}% + ${100 - C.hh_san}% × điểm). Trách nhiệm ${vnd(C.trach_nhiem)} × điểm. Thưởng = quỹ ${vnd(C.quy)} mở theo % chỉ tiêu × điểm.</li></ul></details>`;
   body.innerHTML = h;
+}
+// Thống kê khách mua: thangDon = {ky: [đơn]} của một hoặc nhiều người bán
+function khachStats(thangDon, k) {
+  const key = (d) => d.kh || "LE:" + d.ten, cur = thangDon[k] || [], prevK = (() => { const [y, m] = k.split("-").map(Number); const d = new Date(y, m - 2, 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); })();
+  const by = {};
+  for (const d of cur) { const r = (by[key(d)] ||= { kh: d.kh, ten: d.ten, n: 0, tien: 0, ngay: [], nv: new Set() }); if (!d.tra) r.n++; r.tien += d.tien; r.ngay.push(d.ngay); if (d.nv) r.nv.add(d.nv); }
+  const earlier = Object.keys(thangDon).filter((x) => x < k).sort();
+  const prevSet = new Set((thangDon[prevK] || []).filter((d) => !d.tra).map(key));
+  for (const r of Object.values(by)) {
+    r.mua_thang_truoc = earlier.includes(prevK) ? prevSet.has(key(r)) : null;
+    let last = null; for (const m of earlier) for (const d of thangDon[m]) if (!d.tra && key(d) === key(r) && (!last || d.ngay > last.ngay)) last = { ngay: d.ngay, tien: 0 };
+    if (last) for (const m of earlier) for (const d of thangDon[m]) if (!d.tra && key(d) === key(r) && d.ngay === last.ngay) last.tien += d.tien;
+    r.lan_truoc = last; r.dau = r.ngay.sort()[0]; r.nv = [...r.nv];
+  }
+  return { rows: Object.values(by).sort((a, b) => b.tien - a.tien), prevK, coThangTruoc: earlier.includes(prevK) };
+}
+function khachTable(st, opt = {}) {
+  const dmy = (x) => String(x || "").split("-").reverse().join("/");
+  const head = `<thead><tr><th>Khách hàng</th>${opt.sdt ? '<th style="text-align:left">Số điện thoại</th>' : ""}${opt.nv ? '<th style="text-align:left">Người bán</th>' : ""}<th class="c">Số đơn</th><th>Tiền mua</th><th class="c">Tháng trước</th><th class="c">Lần mua gần nhất trước đó</th></tr></thead>`;
+  const body = st.rows.map((r) => `<tr><td><b>${esc(r.ten)}</b>${r.kh ? `<br><small class="note">${esc(r.kh)}</small>` : ""}</td>${opt.sdt ? `<td style="text-align:left">${opt.sdt[r.kh] ? `<a href="tel:${esc(opt.sdt[r.kh])}">${esc(opt.sdt[r.kh])}</a>` : "—"}</td>` : ""}${opt.nv ? `<td style="text-align:left">${esc(r.nv.join(", "))}</td>` : ""}
+    <td class="c">${r.n}</td><td>${vnd(r.tien)}</td><td class="c">${r.mua_thang_truoc == null ? '<span class="note">chưa có số</span>' : r.mua_thang_truoc ? '<span class="st st-duyet">Có mua</span>' : '<span class="st st-cho">Không mua</span>'}</td>
+    <td class="c">${r.lan_truoc ? `${dmy(r.lan_truoc.ngay)}<br><small class="note">${vnd(r.lan_truoc.tien)}</small>` : st.coThangTruoc ? '<span class="note">lần đầu (trong số có)</span>' : "—"}</td></tr>`).join("");
+  return `<div class="scroll"><table class="stack">${head}<tbody>${body || `<tr><td colspan="7" style="text-align:center;padding:20px">Chưa có đơn.</td></tr>`}</tbody></table></div>`;
+}
+function ngayTable(dons, opt = {}) {
+  const by = {}; for (const d of dons) (by[d.ngay] ||= []).push(d);
+  const wd = (x) => ["CN", "T2", "T3", "T4", "T5", "T6", "T7"][new Date(x).getDay()];
+  return Object.keys(by).sort().reverse().map((n) => { const L = by[n], t = L.reduce((a, d) => a + d.tien, 0);
+    return `<details class="card" style="padding:10px 16px;margin-top:8px"><summary><b>${wd(n)} ${n.split("-").reverse().join("/")}</b> · ${L.filter((d) => !d.tra).length} đơn · ${new Set(L.map((d) => d.kh || d.ten)).size} khách · <b>${vnd(t)}</b></summary>
+      <div class="scroll"><table><thead><tr><th>Khách</th>${opt.sdt ? '<th style="text-align:left">SĐT</th>' : ""}${opt.nv ? '<th style="text-align:left">Người bán</th>' : ""}<th>Hóa đơn</th><th>Tiền</th></tr></thead><tbody>${L.map((d) => `<tr><td>${esc(d.ten)}</td>${opt.sdt ? `<td style="text-align:left">${esc(opt.sdt[d.kh] || "")}</td>` : ""}${opt.nv ? `<td style="text-align:left">${esc(d.nv || "")}</td>` : ""}<td>${esc(d.hd)}${d.tra ? " (trả)" : ""}</td><td>${vnd(d.tien)}</td></tr>`).join("")}</tbody></table></div></details>`; }).join("") || '<p class="note">Chưa có đơn.</p>';
+}
+
+function khachCard(k) {
+  const TD = {}; for (const [m, t] of Object.entries(LM?.thang || {})) if (t.don) TD[m] = t.don;
+  if (!TD[k]) return "";
+  const st = khachStats(TD, k), cu = st.rows.filter((r) => r.mua_thang_truoc).length;
+  return `<div class="card"><div class="bar-h"><h3 style="margin:0">Khách mua hàng của anh/chị tháng ${k.slice(5)}</h3><span class="note">${st.rows.length} khách · ${st.rows.reduce((a, r) => a + r.n, 0)} đơn${st.coThangTruoc ? ` · ${cu} khách tháng trước cũng mua` : ""}</span></div>
+   ${khachTable(st)}<details style="margin-top:10px"><summary><b>Khách mua theo từng ngày</b></summary>${ngayTable(TD[k])}</details></div>`;
 }
 $("#meKy").addEventListener("change", renderMe);
 $("#meOut").addEventListener("click", () => { sessionStorage.clear(); location.reload(); });
