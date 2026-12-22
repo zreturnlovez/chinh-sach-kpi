@@ -46,6 +46,26 @@ main{padding:24px clamp(16px,3vw,36px) 48px}
 .top .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .book{min-height:36px;width:auto;padding:4px 10px;font-size:14px;font-weight:600;background:var(--asoft);border-color:#f3d38b;color:light-dark(#8a5a00,#ffd27a)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.kc4{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-bottom:18px}
+.kc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;box-shadow:0 1px 2px rgba(11,37,69,.04);display:flex;flex-direction:column;gap:6px;min-width:0}
+.kc .h{display:flex;gap:10px;align-items:center;color:var(--mute);font-weight:600;font-size:15px}
+.kc .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none}
+.kc .v{font-size:clamp(22px,2.2vw,30px);font-weight:800;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kc .f{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;font-size:13px;color:var(--mute);line-height:1.45}.kc .f>span{min-width:0}
+.kc .f .d{display:block;font-size:15px}
+.kc .up{color:var(--blue);font-weight:700}.kc .dn{color:var(--acc2);font-weight:700}
+.kc svg.sp{width:110px;height:40px;flex:none}
+.tq2{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(280px,1fr);gap:18px}
+@media(max-width:980px){.tq2{grid-template-columns:1fr}}
+.lg{display:flex;gap:18px;font-size:13px;color:var(--mute);margin:-4px 0 6px}.lg i{display:inline-block;width:22px;height:0;vertical-align:middle;margin-right:6px}
+.ln-b{border-top:3px solid var(--blue)}.ln-o{border-top:3px dashed var(--acc)}
+#tqChart svg{width:100%;height:auto;display:block}
+.dn-w{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;align-items:center}@media(max-width:520px){.dn-w{grid-template-columns:1fr}}
+.dn-w svg{width:170px;height:170px}
+.dn-l div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.dn-l i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
+table.rk td,table.rk th{padding:12px 16px}table.rk th:nth-child(2),table.rk td:nth-child(2){text-align:left}table.rk tbody tr:hover{background:var(--bsoft)}
+.medal{width:34px;height:34px}.rkbar{display:flex;align-items:center;gap:10px;min-width:170px}.rkbar u{flex:1;height:7px;border-radius:9px;background:var(--line);position:relative;text-decoration:none;overflow:hidden}.rkbar u i{position:absolute;inset:0 auto 0 0;background:var(--blue);border-radius:9px}
+.chip{display:inline-block;padding:4px 10px;border-radius:9px;background:var(--bsoft);color:var(--blue);font-weight:700}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:18px}
 .stats div{padding:16px 22px;border-left:1px solid var(--line)}.stats div:first-child{border-left:0}
 .stats span{display:block;font-size:14px;color:var(--mute)}.stats b{display:block;font-size:26px;font-weight:800;margin-top:4px}
@@ -255,25 +275,29 @@ async function loadLive() {
 }
 const fmtChot = (x) => String(x || "").replace(/^(\d+)-(\d+)-(\d+) (.*)$/, "$4 ngày $3/$2/$1");
 const daysOf = (k) => { const [y, m] = k.split("-").map(Number); return new Date(y, m, 0).getDate(); };
+const zaloNum = (x) => { let d = String(x || "").replace(/\D/g, ""); if (d.startsWith("84") && d.length === 11) d = "0" + d.slice(2); return /^0[35789]\d{8}$/.test(d) ? d : null; };
+const SDT = () => Object.assign({}, ...Object.values(LM?.thang || {}).map((t) => t.sdt || {}));
+const zaloBtn = (kh) => { const x = SDT()[kh], z = zaloNum(x); return z ? ` <a class="zalo" href="https://zalo.me/${z}" target="_blank" rel="noopener" title="Nhắn Zalo ${esc(z)}">Zalo</a>` : ""; };
 function hdCard(k) {
   const V = LM?.thang?.[k]?.vat; if (!V) return "";
   const t = ME.cfg?.THANG || {}, H = t.han_xuat_hd_ngay ?? 5, ld = daysOf(k), chot = (t.chot?.[k] || `${k}-${String(ld).padStart(2, "0")}T${t.chot_gio || "23:59"}`).replace("T", " ");
   const dl = V.chot || "", closed = dl >= chot, cut = (closed ? chot : dl).slice(0, 10), gt = ME.gt || {};
   const add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); }, dd = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5), f = (d) => d ? d.split("-").reverse().join("/") : "";
-  const sapToi = add(cut, 2), tre = [], sap = []; let N = 0, ok = 0;
+  const sapToi = add(cut, 2), tre = [], sap = [], treo = []; let N = 0, ok = 0;
   for (const h of V.hd) {
     if (h.tt === "khong_can") continue; N++; const due = add(h.ngay, H), g = gt[h.hd];
     if (h.tt === "da_xuat" && h.xuat) { const d = dd(h.ngay, h.xuat); if (d > H) tre.push({ ...h, due, loai: "Xuất trễ " + d + " ngày", g }); else ok++; continue; }
     const qua = due < cut;
     if (closed ? (t.hd_cuoi_thang !== "doi" || qua) : qua) tre.push({ ...h, due, loai: h.tt === "chua_gui_ke_toan" ? "Chưa gửi kế toán" : "Đã gửi, kế toán chưa xuất", g });
-    else if (due <= sapToi) sap.push({ ...h, due, loai: h.tt === "chua_gui_ke_toan" ? "Chưa gửi kế toán" : "Đã gửi, chưa xuất" });
+    else { const x = { ...h, due, con: dd(cut, due), loai: h.tt === "chua_gui_ke_toan" ? "Chưa gửi kế toán" : "Đã gửi, chưa xuất" }; treo.push(x); if (due <= sapToi) sap.push(x); }
   }
   const KQ = { chap: "Được chấp nhận, không trừ", khong: "Không chấp nhận, vẫn trừ" };
-  const row = (h, x) => `<tr><td style="text-align:left">${esc(h.ten || "—")}</td><td>${esc(h.hd)}</td><td>${f(h.ngay)}</td><td>${h.gui ? f(h.gui) : "chưa gửi"}</td><td>${f(h.due)}</td><td>${esc(h.loai)}</td>${x ? `<td>${esc(h.g ? KQ[h.g.kq] || "Chưa giải trình" : "Chưa giải trình")}${h.g?.ghi ? `<br><small class="note">${esc(h.g.ghi)}</small>` : ""}</td>` : ""}</tr>`;
+  treo.sort((a, b) => a.due.localeCompare(b.due));
+  const row = (h, x) => `<tr><td style="text-align:left">${esc(h.ten || "—")}${zaloBtn(h.kh)}</td><td>${esc(h.hd)}</td><td>${f(h.ngay)}</td><td>${h.gui ? f(h.gui) : "chưa gửi"}</td><td>${f(h.due)}${h.con != null ? `<br><small style="color:${h.con <= 1 ? "#b91c1c" : h.con <= 2 ? "#d97706" : "var(--mute)"}">${h.con <= 0 ? "hết hạn hôm nay" : "còn " + h.con + " ngày"}</small>` : ""}</td><td>${esc(h.loai)}</td>${x ? `<td>${esc(h.g ? KQ[h.g.kq] || "Chưa giải trình" : "Chưa giải trình")}${h.g?.ghi ? `<br><small class="note">${esc(h.g.ghi)}</small>` : ""}</td>` : ""}</tr>`;
   const th = (x) => `<thead><tr><th style="text-align:left">Khách</th><th>Đơn</th><th>Ngày bán</th><th>Gửi kế toán</th><th>Hạn xuất</th><th>Tình trạng</th>${x ? "<th>Giải trình</th>" : ""}</tr></thead>`;
   return `<div class="card"><div class="bar-h"><h3 style="margin:0">Hóa đơn VAT tháng ${k.slice(5)}</h3><span class="note">${closed ? "đã chốt tháng" : "tạm tính đến " + esc(fmtChot(dl))}</span></div>
-   <div class="facts" style="margin-bottom:10px"><div class="fact"><span>Bill phải xuất</span><b>${N}</b></div><div class="fact"><span>Xuất đúng hạn ${H} ngày</span><b>${ok}</b></div><div class="fact"><span>Trễ hoặc chưa xuất</span><b${tre.length ? ' style="color:#b91c1c"' : ""}>${tre.length}</b></div><div class="fact"><span>Sắp tới hạn (2 ngày tới)</span><b${sap.length ? ' style="color:#d97706"' : ""}>${sap.length}</b></div></div>
-   ${sap.length ? `<h4 style="margin:8px 0 4px">Sắp tới hạn: nhắc kế toán xuất ngay</h4><div style="overflow:auto"><table>${th(0)}<tbody>${sap.map((h) => row(h, 0)).join("")}</tbody></table></div>` : ""}
+   <div class="facts" style="margin-bottom:10px"><div class="fact"><span>Bill phải xuất</span><b>${N}</b></div><div class="fact"><span>Xuất đúng hạn ${H} ngày</span><b>${ok}</b></div><div class="fact"><span>Trễ hoặc chưa xuất</span><b${tre.length ? ' style="color:#b91c1c"' : ""}>${tre.length}</b></div><div class="fact"><span>Đang treo chưa xuất</span><b${treo.length ? ' style="color:#d97706"' : ""}>${treo.length}</b>${sap.length ? `<small style="color:#b91c1c">${sap.length} bill tới hạn trong 2 ngày</small>` : ""}</div></div>
+   ${treo.length ? `<h4 style="margin:8px 0 4px">Đang treo chưa xuất: dí kế toán xuất ngay</h4><p class="note" style="margin:0 0 6px">Xếp theo hạn gần nhất. Đỏ là còn 1 ngày hoặc hết hạn hôm nay.</p><div style="overflow:auto"><table>${th(0)}<tbody>${treo.map((h) => row(h, 0)).join("")}</tbody></table></div>` : ""}
    ${tre.length ? `<h4 style="margin:12px 0 4px">Bill trễ hoặc chưa xuất</h4><div style="overflow:auto"><table>${th(1)}<tbody>${tre.map((h) => row(h, 1)).join("")}</tbody></table></div>` : ""}
    <p class="note">Hạn tính từ ngày bán. Gửi kế toán rồi vẫn phải theo dõi, nhắc kế toán xuất cho kịp: kế toán xuất chậm vẫn tính trễ cho anh/chị. Bill nào có lý do chính đáng thì nhắn giám đốc qua Zalo để giải trình; giám đốc chấp nhận thì bill đó không bị trừ. Bill còn treo lúc chốt tháng vẫn bị trừ dù chưa quá ${H} ngày.</p></div>`;
 }
@@ -379,7 +403,7 @@ function khachStats(thangDon, k) {
 function khachTable(st, opt = {}) {
   const dmy = (x) => String(x || "").split("-").reverse().join("/");
   const head = `<thead><tr><th>Khách hàng</th>${opt.sdt ? '<th style="text-align:left">Số điện thoại</th>' : ""}${opt.nv ? '<th style="text-align:left">Người bán</th>' : ""}<th class="c">Số đơn</th><th>Tiền mua</th><th class="c">Tháng trước</th><th class="c">Lần mua gần nhất trước đó</th></tr></thead>`;
-  const body = st.rows.map((r) => `<tr><td><b>${esc(r.ten)}</b>${r.kh ? `<br><small class="note">${esc(r.kh)}</small>` : ""}</td>${opt.sdt ? `<td style="text-align:left">${opt.sdt[r.kh] ? `<a href="tel:${esc(opt.sdt[r.kh])}">${esc(opt.sdt[r.kh])}</a>` : "—"}</td>` : ""}${opt.nv ? `<td style="text-align:left">${esc(r.nv.join(", "))}</td>` : ""}
+  const body = st.rows.map((r) => `<tr><td><b>${esc(r.ten)}</b>${r.kh ? `<br><small class="note">${esc(r.kh)}</small>` : ""}</td>${opt.sdt ? `<td style="text-align:left;white-space:nowrap">${opt.sdt[r.kh] ? `<a href="tel:${esc(opt.sdt[r.kh])}">${esc(opt.sdt[r.kh])}</a>${zaloNum(opt.sdt[r.kh]) ? ` <a class="zalo" href="https://zalo.me/${zaloNum(opt.sdt[r.kh])}" target="_blank" rel="noopener">Zalo</a>` : ' <small class="note">số bàn</small>'}` : "—"}</td>` : ""}${opt.nv ? `<td style="text-align:left">${esc(r.nv.join(", "))}</td>` : ""}
     <td class="c">${r.n}</td><td>${vnd(r.tien)}</td><td class="c">${r.mua_thang_truoc == null ? '<span class="note">chưa có số</span>' : r.mua_thang_truoc ? '<span class="st st-duyet">Có mua</span>' : '<span class="st st-cho">Không mua</span>'}</td>
     <td class="c">${r.lan_truoc ? `${dmy(r.lan_truoc.ngay)}<br><small class="note">${vnd(r.lan_truoc.tien)}</small>` : st.coThangTruoc ? '<span class="note">lần đầu (trong số có)</span>' : "—"}</td></tr>`).join("");
   return `<div class="scroll"><table class="stack">${head}<tbody>${body || `<tr><td colspan="7" style="text-align:center;padding:20px">Chưa có đơn.</td></tr>`}</tbody></table></div>`;
@@ -389,15 +413,22 @@ function ngayTable(dons, opt = {}) {
   const wd = (x) => ["CN", "T2", "T3", "T4", "T5", "T6", "T7"][new Date(x).getDay()];
   return Object.keys(by).sort().reverse().map((n) => { const L = by[n], t = L.reduce((a, d) => a + d.tien, 0);
     return `<details class="card" style="padding:10px 16px;margin-top:8px"><summary><b>${wd(n)} ${n.split("-").reverse().join("/")}</b> · ${L.filter((d) => !d.tra).length} đơn · ${new Set(L.map((d) => d.kh || d.ten)).size} khách · <b>${vnd(t)}</b></summary>
-      <div class="scroll"><table><thead><tr><th>Khách</th>${opt.sdt ? '<th style="text-align:left">SĐT</th>' : ""}${opt.nv ? '<th style="text-align:left">Người bán</th>' : ""}<th>Hóa đơn</th><th>Tiền</th></tr></thead><tbody>${L.map((d) => `<tr><td>${esc(d.ten)}</td>${opt.sdt ? `<td style="text-align:left">${esc(opt.sdt[d.kh] || "")}</td>` : ""}${opt.nv ? `<td style="text-align:left">${esc(d.nv || "")}</td>` : ""}<td>${esc(d.hd)}${d.tra ? " (trả)" : ""}</td><td>${vnd(d.tien)}</td></tr>`).join("")}</tbody></table></div></details>`; }).join("") || '<p class="note">Chưa có đơn.</p>';
+      <div class="scroll"><table><thead><tr><th>Khách</th>${opt.sdt ? '<th style="text-align:left">SĐT</th>' : ""}${opt.nv ? '<th style="text-align:left">Người bán</th>' : ""}<th>Hóa đơn</th><th>Tiền</th></tr></thead><tbody>${L.map((d) => `<tr><td>${esc(d.ten)}</td>${opt.sdt ? `<td style="text-align:left;white-space:nowrap">${esc(opt.sdt[d.kh] || "")}${zaloNum(opt.sdt[d.kh]) ? ` <a class="zalo" href="https://zalo.me/${zaloNum(opt.sdt[d.kh])}" target="_blank" rel="noopener">Zalo</a>` : ""}</td>` : ""}${opt.nv ? `<td style="text-align:left">${esc(d.nv || "")}</td>` : ""}<td>${esc(d.hd)}${d.tra ? " (trả)" : ""}</td><td>${vnd(d.tien)}</td></tr>`).join("")}</tbody></table></div></details>`; }).join("") || '<p class="note">Chưa có đơn.</p>';
 }
 
+function lauCard(TD, k) { // khách đã từng mua nhưng tháng này chưa mua lại, lâu nhất lên đầu
+  const last = {}; for (const [m, L] of Object.entries(TD)) if (m <= k) for (const d of L) if (!d.tra && d.kh) { const x = (last[d.kh] ||= { kh: d.kh, ten: d.ten, ngay: "", tien: 0 }); if (d.ngay > x.ngay) { x.ngay = d.ngay; x.ten = d.ten; } }
+  const now = LM?.thang?.[k]?.chot ? String(LM.thang[k].chot).slice(0, 10) : k + "-" + String(daysOf(k)).padStart(2, "0");
+  const L = Object.values(last).filter((x) => x.ngay.slice(0, 7) < k).map((x) => ({ ...x, n: Math.round((new Date(now) - new Date(x.ngay)) / 864e5) })).sort((a, b) => b.n - a.n);
+  if (!L.length) return "";
+  return `<details style="margin-top:10px"><summary><b>Khách lâu chưa mua lại (${L.length})</b>, nhắn Zalo hỏi thăm</summary><div class="scroll"><table><thead><tr><th>Khách</th><th>Lần mua cuối</th><th class="c">Số ngày chưa mua</th></tr></thead><tbody>${L.map((x) => `<tr><td style="text-align:left"><b>${esc(x.ten)}</b>${zaloBtn(x.kh)}</td><td>${x.ngay.split("-").reverse().join("/")}</td><td class="c"><span class="st ${x.n > 60 ? "st-thieu" : x.n > 30 ? "st-cho" : "st-none"}">${x.n} ngày</span></td></tr>`).join("")}</tbody></table></div></details>`;
+}
 function khachCard(k) {
   const TD = {}; for (const [m, t] of Object.entries(LM?.thang || {})) if (t.don) TD[m] = t.don;
   if (!TD[k]) return "";
   const st = khachStats(TD, k), cu = st.rows.filter((r) => r.mua_thang_truoc).length;
   return `<div class="card"><div class="bar-h"><h3 style="margin:0">Khách mua hàng của anh/chị tháng ${k.slice(5)}</h3><span class="note">${st.rows.length} khách · ${st.rows.reduce((a, r) => a + r.n, 0)} đơn${st.coThangTruoc ? ` · ${cu} khách tháng trước cũng mua` : ""}</span></div>
-   <details style="margin-top:10px"><summary><b>Xem danh sách ${st.rows.length} khách</b></summary>${khachTable(st)}</details><details style="margin-top:10px"><summary><b>Khách mua theo từng ngày</b></summary>${ngayTable(TD[k])}</details></div>`;
+   <details style="margin-top:10px"><summary><b>Xem danh sách ${st.rows.length} khách</b></summary>${khachTable(st, { sdt: SDT() })}</details><details style="margin-top:10px"><summary><b>Khách mua theo từng ngày</b></summary>${ngayTable(TD[k], { sdt: SDT() })}</details>${lauCard(TD, k)}</div>`;
 }
 $("#meKy").addEventListener("change", renderMe);
 $("#meOut").addEventListener("click", () => { sessionStorage.clear(); location.reload(); });

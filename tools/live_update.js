@@ -21,7 +21,7 @@ async function writeLive(keys, oldLive, tenMa = {}, months) {
           hd: x.hd.map((h) => ({ hd: h.ma_don, ngay: String(h.ngay_ban || "").slice(0, 10), nv: h.nv || "", kh: h.ma_kh || "", ten: h.ten_kh || "", tien: h.tien || 0, tt: h.trang_thai, gui: h.ngay_gui_ke_toan || null, xuat: h.ngay_xuat || null, so: h.so_hd_vat || "" })) }; }
         else { const x = f.vat, mine = x.hd.filter((h) => tenMa[h.nv] === ma); // sale: chỉ hóa đơn của chính mình, không tiền, không SĐT
           if (mine.length || cur.thang[x.ky]?.vat) (cur.thang[x.ky] ||= {}).vat = { chot: String(x.chot_so_luc || "").replace("T", " "), tam_tinh: !!x.thang_chua_ket_thuc,
-            hd: mine.map((h) => ({ hd: h.ma_don, ngay: String(h.ngay_ban || "").slice(0, 10), ten: h.ten_kh || "", tt: h.trang_thai, gui: h.ngay_gui_ke_toan || null, xuat: h.ngay_xuat || null })) }; }
+            hd: mine.map((h) => ({ hd: h.ma_don, ngay: String(h.ngay_ban || "").slice(0, 10), kh: h.ma_kh || "", ten: h.ten_kh || "", tt: h.trang_thai, gui: h.ngay_gui_ke_toan || null, xuat: h.ngay_xuat || null })) }; }
         continue;
       }
       if (f.cham_cong) { // chấm công: chỉ gói GD (số ngày, không chi tiết giờ)
@@ -44,7 +44,8 @@ async function writeLive(keys, oldLive, tenMa = {}, months) {
       }
       if (f.don) { // đơn của người bán này (không có SĐT)
         const mine = f.don.filter((d) => tenMa[d.nv] === ma).map((d) => ({ hd: d.hd, ngay: String(d.ngay).slice(0, 10), kh: d.ma_kh || "", ten: d.ten_kh || "Khách lẻ", tien: d.tien, tra: d.loai === "tra" ? 1 : 0 }));
-        const t = (cur.thang[f.ky] ||= {}); t.don = mine; t.chot = chot || t.chot; t.tam_tinh = !!f.thang_chua_ket_thuc; if (f.du_lieu_toi) t.du_lieu_toi = String(f.du_lieu_toi).replace("T", " ");
+        const t = (cur.thang[f.ky] ||= {}); t.don = mine;
+        const sdt = Object.fromEntries(f.don.filter((d) => tenMa[d.nv] === ma && d.ma_kh && d.sdt).map((d) => [d.ma_kh, d.sdt])); if (Object.keys(sdt).length) t.sdt = sdt; // SĐT khách của chính sale này (anh cho sale nhắn Zalo khách) t.chot = chot || t.chot; t.tam_tinh = !!f.thang_chua_ket_thuc; if (f.du_lieu_toi) t.du_lieu_toi = String(f.du_lieu_toi).replace("T", " ");
         if (!f.nhan_vien) { t.ngay = {}; for (const d of mine) { const x = (t.ngay[d.ngay] ||= { thuan: 0, so_hd: 0 }); x.thuan += d.tien; if (!d.tra) x.so_hd++; } }
       }
       if (!f.nhan_vien) continue;
