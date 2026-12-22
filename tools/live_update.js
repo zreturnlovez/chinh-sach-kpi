@@ -19,7 +19,7 @@ async function writeLive(keys, oldLive, tenMa = {}, months) {
       if (f.cham_cong) { // chấm công: chỉ gói GD (số ngày, không chi tiết giờ)
         if (ma === "GD") { const x = f.cham_cong; (cur.thang[x.ky] ||= {}).cham_cong = { chot: String(x.chot_so_luc || "").replace("T", " "), tam_tinh: !!x.thang_chua_ket_thuc,
           nv: Object.fromEntries(x.nv.map((n) => [n.ten, { chuan: n.ngay_cong_chuan, cong: n.ngay_cong_thuc_te, phep: n.nghi_phep || 0, kp: n.nghi_khong_phep || 0, nghi: n.nghi_tong || 0, xem: n.chua_cham_cong_can_xem || 0, tre: n.di_tre_lan || 0, tre_phut: n.di_tre_tong_phut || 0,
-            xem_ngay: (n.chi_tiet || []).filter((c) => /chua_cham|can_xem/.test(JSON.stringify(c))).map((c) => c.ngay).filter(Boolean) }])) }; }
+            xem_ngay: (n.chi_tiet || []).filter((c) => /can_xem/.test(c.trang_thai || "")).map((c) => c.ngay).filter(Boolean) }])) }; }
         continue;
       }
       if (f.thu_no) { // thu nợ theo hóa đơn (tên khách, không SĐT): chỉ gói GD
