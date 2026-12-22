@@ -1,0 +1,30 @@
+// Ghi live.json: doanh số từng ngày của từng nhân viên, mỗi người khóa bằng khóa dữ liệu riêng (KPI_DATA_KEYS).
+// CLI: node live_update.js <data_keys.json> <live.json vào|-> <live.json ra> <ten_ma.json> ngay_A.json [ngay_B.json ...]
+// ten_ma.json: {"Công Hoàng Thành":"SALE01", ...}. Tệp ngày: {ky, chot_so_luc, thang_chua_ket_thuc, nhan_vien:[{nv, ngay:{"YYYY-MM-DD":{thuan, so_hd, khach_moi}}}]}
+const fs = require("fs"); const { webcrypto: c } = require("crypto");
+const te = new TextEncoder(), td = new TextDecoder();
+const b64 = (u) => Buffer.from(u).toString("base64"), ub = (s) => new Uint8Array(Buffer.from(s, "base64"));
+const liveId = async (ma) => Buffer.from(await c.subtle.digest("SHA-256", te.encode("kpi27live|" + ma))).toString("hex").slice(0, 32);
+async function seal(raw, obj) { const iv = c.getRandomValues(new Uint8Array(12)); const k = await c.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]); return { i: b64(iv), c: b64(new Uint8Array(await c.subtle.encrypt({ name: "AES-GCM", iv }, k, te.encode(JSON.stringify(obj))))) }; }
+async function unseal(raw, e) { const k = await c.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]); return JSON.parse(td.decode(await c.subtle.decrypt({ name: "AES-GCM", iv: ub(e.i) }, k, ub(e.c)))); }
+async function writeLive(keys, oldLive, tenMa = {}, months) {
+  const out = { v: 1, luc: new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }), nv: {} };
+  for (const [ma, kk] of Object.entries(keys)) {
+    const k = typeof kk === "string" ? kk : kk.k; if (kk && kk.kv) tenMa = { ...tenMa, [kk.kv]: ma };
+    const id = await liveId(ma); let cur = { ma, thang: {} };
+    if (oldLive?.nv?.[id]) try { cur = await unseal(ub(k), oldLive.nv[id]); } catch {}
+    for (const f of months) {
+      const r = f.nhan_vien.find((x) => tenMa[x.nv] === ma); if (!r) continue;
+      cur.thang[f.ky] = { ngay: r.ngay, chot: (f.chot_so_luc || "").replace(/^(\d+)-(\d+)-(\d+) (.*)$/, "$1-$2-$3 $4"), tam_tinh: !!f.thang_chua_ket_thuc, khong_dung_khach_moi: !!f.khong_dung_khach_moi };
+    }
+    out.nv[id] = await seal(ub(k), cur);
+  }
+  return out;
+}
+module.exports = { writeLive };
+if (require.main === module) (async () => {
+  const [, , kF, inF, outF, tmF, ...files] = process.argv;
+  const old = inF !== "-" && fs.existsSync(inF) ? JSON.parse(fs.readFileSync(inF, "utf8")) : null;
+  const L = await writeLive(JSON.parse(fs.readFileSync(kF, "utf8")), old, JSON.parse(fs.readFileSync(tmF, "utf8")), files.map((f) => JSON.parse(fs.readFileSync(f, "utf8"))));
+  fs.writeFileSync(outF, JSON.stringify(L)); console.log("ok", L.luc, Object.keys(L.nv).length, "nhân viên");
+})().catch((e) => { console.error("LỖI", e.message); process.exit(1); });
