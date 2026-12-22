@@ -155,6 +155,7 @@ section.pg{display:none}section.pg.cur{display:block}
 }
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.meters,.podium{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.k-2,.f2{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.zalo{display:inline-block;padding:2px 9px;border-radius:999px;background:#0068ff;color:#fff!important;font-size:12px;font-weight:700;text-decoration:none;margin-left:4px}.zalo:hover{background:#0050c8}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -198,7 +199,7 @@ const cmp = (a, b) => { const x = a.n * b.d - b.n * a.d; return x > 0n ? 1 : x <
 const fmin = (a, b) => (cmp(a, b) <= 0 ? a : b), fmax = (a, b) => (cmp(a, b) >= 0 ? a : b);
 const vnd0 = (f) => Number((2n * f.n + f.d) / (2n * f.d)), toNum = (f) => Number(f.n) / Number(f.d);
 let C = null;
-const setC = (cfg) => { const t = cfg.THANG; C = { moc: cfg.moc, bps: t.ty_le_bps, w: t.trong_so, tre1: t.hd_tru_tre_1_ngay, tre2: t.hd_tru_tre_hon, no_san: t.no_san_pct, trach_nhiem: t.trach_nhiem, quy: t.quy_toi_da, mo_tu: t.bat_dau_pct, hh_san: t.hh_san_pct, xl: t.xep_loai }; };
+const setC = (cfg) => { const t = cfg.THANG; C = { moc: cfg.moc, bps: t.ty_le_bps, w: t.trong_so, tre1: t.hd_tru_tre_1_ngay, tre2: t.hd_tru_tre_hon, no_san: t.no_san_pct, trach_nhiem: t.trach_nhiem, quy: t.quy_toi_da, mo_tu: t.bat_dau_pct, hh_san: t.hh_san_pct, giu: t.giu_no_pct ?? 100, xl: t.xep_loai }; };
 const tiers = (x) => { const lo = [0, ...C.moc], hi = [...C.moc, Infinity]; return C.bps.map((r, i) => { const part = Math.max(0, Math.min(x, hi[i]) - lo[i]); return { tu: lo[i], den: hi[i], bps: r, phan: part, f: F(B(part) * B(r), 10000) }; }); };
 const hh = (x) => vnd0(tiers(x).reduce((s, t) => add(s, t.f), F(0)));
 const ok = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0;
@@ -216,10 +217,10 @@ function calc(d) {
   const pNo = mul(F(w.thu_no), fNo), fK = fmin(F(1), F(d.K, d.G)), pK = mul(F(w.khach_moi), fK);
   const diemF = add(add(pHd, pNo), pK), kd = mul(diemF, F(1, 100));
   const at = F(B(d.S) * 100n, d.T), fDs = fmax(F(0), fmin(F(1), mul(sub(at, F(C.mo_tu)), F(1, 100 - C.mo_tu))));
-  const goc = hh(d.S), he = add(F(C.hh_san, 100), mul(F(100 - C.hh_san, 100), kd));
-  const hoa_hong = vnd0(mul(F(goc), he)), trach_nhiem = vnd0(mul(F(C.trach_nhiem), kd)), quy = mul(F(C.quy), fDs), thuong = vnd0(mul(quy, kd));
+  const goc = hh(d.S), loai = vnd0(F(B(Math.min(d.O || 0, d.S)) * B(C.giu), 100)), hhB = hh(d.S - loai), he = add(F(C.hh_san, 100), mul(F(100 - C.hh_san, 100), kd));
+  const hoa_hong = vnd0(mul(F(hhB), he)), trach_nhiem = vnd0(mul(F(C.trach_nhiem), kd)), quy = mul(F(C.quy), fDs), thuong = vnd0(mul(quy, kd));
   const diem = vnd0(mul(diemF, F(100))) / 100;
-  return { diem, xl: C.xl.find(([m]) => diem >= m)[1], pHd: toNum(pHd), pNo: toNum(pNo), pK: toNum(pK), goc, he: toNum(he), hoa_hong, trach_nhiem, quy: vnd0(quy), thuong, tong: hoa_hong + trach_nhiem + thuong, bac: tiers(d.S).map((t) => ({ ...t, tien: vnd0(t.f) })) };
+  return { diem, xl: C.xl.find(([m]) => diem >= m)[1], pHd: toNum(pHd), pNo: toNum(pNo), pK: toNum(pK), goc, loai, giu: goc - hhB, hhB, he: toNum(he), hoa_hong, trach_nhiem, quy: vnd0(quy), thuong, tong: hoa_hong + trach_nhiem + thuong, bac: tiers(d.S).map((t) => ({ ...t, tien: vnd0(t.f) })) };
 }
 /* ===== Khóa dữ liệu ===== */
 const te = new TextEncoder(), td = new TextDecoder();
@@ -303,11 +304,12 @@ function renderMe() {
     h += `<div class="mgrid"><div style="display:grid;gap:14px"><div class="hero"><div><div class="lb">Hoa hồng, trách nhiệm và thưởng tháng ${k.slice(5)}</div><div class="num">${vnd(r.tong)}</div><div class="sub">Xếp loại <b style="color:#fff">${r.xl}</b> · chưa gồm lương và chuyên cần</div></div>${ring(r.diem)}
      <div class="stackbar">${parts.map(([, v, col]) => `<i style="width:${r.tong ? v / r.tong * 100 : 0}%;background:${col}"></i>`).join("")}</div><div class="leg">${parts.map(([n, v, col]) => `<span><i style="background:${col}"></i>${n} ${vnd(v)}</span>`).join("")}</div></div>
      <div class="meters">${[["Hóa đơn", r.pHd, w.hoa_don], ["Thu nợ", r.pNo, w.thu_no], [kmNA ? "Khách mới (từ 01/2027)" : "Khách mới", r.pK, w.khach_moi]].map(([n, v, mx]) => `<div class="meter"><span>${n}</span><b>${n2(v)}<small style="font-size:14px;color:var(--mute)">/${mx}</small></b><div class="k-bar"><i style="width:${v / mx * 100}%"></i></div></div>`).join("")}</div>
-     <div class="card" style="padding:4px 18px"><div class="ln"><span>Hoa hồng lũy tiến<small>${vnd(r.goc)} theo bảng × ${pct(r.he)}</small></span><b>${vnd(r.hoa_hong)}</b></div><div class="ln"><span>Trách nhiệm<small>${vnd(C.trach_nhiem)} × ${n2(r.diem)} điểm</small></span><b>${vnd(r.trach_nhiem)}</b></div><div class="ln"><span>Thưởng KPI<small>Quỹ ${vnd(r.quy)} × ${n2(r.diem)} điểm</small></span><b>${vnd(r.thuong)}</b></div></div></div><div style="display:grid;gap:14px">`;
+     <div class="card" style="padding:4px 18px">${r.loai ? `<div class="ln"><span>Tạm giữ do nợ quá hạn chưa thu<small>${vnd(i.O)} nợ quá hạn → tạm loại ${vnd(r.loai)} doanh số. Thu được sẽ trả bổ sung.</small></span><b style="color:var(--acc2)">−${vnd(r.giu)}</b></div>` : ""}<div class="ln"><span>Hoa hồng lũy tiến<small>${vnd(r.hhB)}${r.loai ? " (sau tạm giữ)" : " theo bảng"} × ${pct(r.he)}</small></span><b>${vnd(r.hoa_hong)}</b></div><div class="ln"><span>Trách nhiệm<small>${vnd(C.trach_nhiem)} × ${n2(r.diem)} điểm</small></span><b>${vnd(r.trach_nhiem)}</b></div><div class="ln"><span>Thưởng KPI<small>Quỹ ${vnd(r.quy)} × ${n2(r.diem)} điểm</small></span><b>${vnd(r.thuong)}</b></div></div></div><div style="display:grid;gap:14px">`;
     const ops = [], a = (l, mm) => { try { const x = calc({ ...i, ...mm }); if (x.tong > r.tong) ops.push([l, x.tong - r.tong]); } catch {} };
     if (i.S < i.T) a(`Bán đủ chỉ tiêu, thêm ${tr(i.T - i.S)}`, { S: i.T });
     const nx = C.moc.find((x) => x > i.S); if (nx) a(`Bán thêm ${tr(nx - i.S)} để lên bậc ${(C.bps[C.moc.indexOf(nx) + 1] / 100).toLocaleString("vi-VN")}%`, { S: nx });
     if (i.D && i.P < i.D) a(`Thu đủ ${tr(i.D - i.P)} nợ còn lại`, { P: i.D });
+    if (i.O) a(`Thu ${tr(i.O)} nợ quá hạn`, { O: 0 });
     if (!kmNA && i.K < i.G) a("Thêm 1 khách mới", { K: i.K + 1 });
     if (i.T1 || i.T2) a("Không để bill nào trễ", { T1: 0, T2: 0 });
     if (ops.length) h += `<div class="card"><h3>Cách tăng thu nhập nhanh nhất</h3>` + ops.sort((x, y) => y[1] - x[1]).slice(0, 4).map(([l, v]) => `<div class="opp"><div>${l}</div><b>+${vnd(v)}</b></div>`).join("") + `</div>`;
