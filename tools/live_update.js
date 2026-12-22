@@ -15,7 +15,7 @@ async function writeLive(keys, oldLive, tenMa = {}, months) {
     if (oldLive?.nv?.[id]) try { cur = await unseal(ub(k), oldLive.nv[id]); } catch {}
     for (const f of months) {
       const r = f.nhan_vien.find((x) => tenMa[x.nv] === ma); if (!r) continue;
-      cur.thang[f.ky] = { ngay: r.ngay, chot: (f.chot_so_luc || "").replace(/^(\d+)-(\d+)-(\d+) (.*)$/, "$1-$2-$3 $4"), tam_tinh: !!f.thang_chua_ket_thuc, khong_dung_khach_moi: !!f.khong_dung_khach_moi };
+      cur.thang[f.ky] = { ngay: r.ngay, chot: (f.chot_so_luc || "").replace(/^(\d+)-(\d+)-(\d+) (.*)$/, "$1-$2-$3 $4"), tam_tinh: !!f.thang_chua_ket_thuc, khong_dung_khach_moi: !!f.khong_dung_khach_moi || process.env.NO_LIVE_K === "1" };
     }
     out.nv[id] = await seal(ub(k), cur);
   }
