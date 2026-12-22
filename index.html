@@ -362,7 +362,7 @@ $("#meOut").addEventListener("click", () => { sessionStorage.clear(); location.r
 $("#lgEye").addEventListener("click", () => { const p = $("#lgP"); p.type = p.type === "password" ? "text" : "password"; $("#lgEye").textContent = p.type === "password" ? "Hiện" : "Ẩn"; });
 $("#fLogin").addEventListener("submit", async (e) => {
   e.preventDefault(); const b = $("#lgBtn"); b.disabled = true; b.textContent = "Đang mở khóa…"; $("#lgMsg").textContent = "";
-  try { await login($("#lgU").value, $("#lgP").value); } catch (er) { $("#lgMsg").textContent = er.message; $("#lgMsg").style.color = "var(--bad)"; }
+  try { await login($("#lgU").value, $("#lgP").value.trim()); } catch (er) { $("#lgMsg").textContent = er.message; $("#lgMsg").style.color = "var(--bad)"; }
   b.disabled = false; b.textContent = "Đăng nhập";
 });
 resume();
