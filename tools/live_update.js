@@ -16,6 +16,11 @@ async function writeLive(keys, oldLive, tenMa = {}, months) {
     for (const f of months) {
       const chot = String(f.chot_so_luc || "").replace("T", " ");
       if (f.cong_no_kh) { if (ma === "GD") cur.no_kh = f.cong_no_kh; continue; } // công nợ từng khách: chỉ gói GD
+      if (f.vat) { // hóa đơn VAT từ app hepony: chỉ gói GD
+        if (ma === "GD") { const x = f.vat; (cur.thang[x.ky] ||= {}).vat = { chot: String(x.chot_so_luc || "").replace("T", " "), tam_tinh: !!x.thang_chua_ket_thuc,
+          hd: x.hd.map((h) => ({ hd: h.ma_don, ngay: String(h.ngay_ban || "").slice(0, 10), nv: h.nv || "", kh: h.ma_kh || "", ten: h.ten_kh || "", tien: h.tien || 0, tt: h.trang_thai, gui: h.ngay_gui_ke_toan || null, xuat: h.ngay_xuat || null, so: h.so_hd_vat || "" })) }; }
+        continue;
+      }
       if (f.cham_cong) { // chấm công: chỉ gói GD (số ngày, không chi tiết giờ)
         if (ma === "GD") { const x = f.cham_cong; (cur.thang[x.ky] ||= {}).cham_cong = { chot: String(x.chot_so_luc || "").replace("T", " "), tam_tinh: !!x.thang_chua_ket_thuc,
           nv: Object.fromEntries(x.nv.map((n) => [n.ten, { chuan: n.ngay_cong_chuan, cong: n.ngay_cong_thuc_te, phep: n.nghi_phep || 0, kp: n.nghi_khong_phep || 0, nghi: n.nghi_tong || 0, xem: n.chua_cham_cong_can_xem || 0, tre: n.di_tre_lan || 0, tre_phut: n.di_tre_tong_phut || 0,
@@ -51,6 +56,6 @@ module.exports = { writeLive };
 if (require.main === module) (async () => {
   const [, , kF, inF, outF, tmF, ...files] = process.argv;
   const old = inF !== "-" && fs.existsSync(inF) ? JSON.parse(fs.readFileSync(inF, "utf8")) : null;
-  const L = await writeLive(JSON.parse(fs.readFileSync(kF, "utf8")), old, JSON.parse(fs.readFileSync(tmF, "utf8")), files.map((f) => { const x = JSON.parse(fs.readFileSync(f, "utf8")); return x.khach && x.tong_no != null ? { cong_no_kh: x } : Array.isArray(x.hd) && x.ky ? { thu_no: x } : Array.isArray(x.nv) && x.nv[0] && "nghi_tong" in x.nv[0] ? { cham_cong: x } : x; }));
+  const L = await writeLive(JSON.parse(fs.readFileSync(kF, "utf8")), old, JSON.parse(fs.readFileSync(tmF, "utf8")), files.map((f) => { const x = JSON.parse(fs.readFileSync(f, "utf8")); return x.khach && x.tong_no != null ? { cong_no_kh: x } : Array.isArray(x.hd) && x.ky && x.hd[0] && "trang_thai" in x.hd[0] ? { vat: x } : Array.isArray(x.hd) && x.ky ? { thu_no: x } : Array.isArray(x.nv) && x.nv[0] && "nghi_tong" in x.nv[0] ? { cham_cong: x } : x; }));
   fs.writeFileSync(outF, JSON.stringify(L)); console.log("ok", L.luc, Object.keys(L.nv).length, "nhân viên");
 })().catch((e) => { console.error("LỖI", e.message); process.exit(1); });
