@@ -19,6 +19,9 @@ async function writeLive(keys, oldLive, tenMa = {}, months) {
       if (f.vat) { // hóa đơn VAT từ app hepony: chỉ gói GD
         if (ma === "GD") { const x = f.vat; (cur.thang[x.ky] ||= {}).vat = { chot: String(x.chot_so_luc || "").replace("T", " "), tam_tinh: !!x.thang_chua_ket_thuc,
           hd: x.hd.map((h) => ({ hd: h.ma_don, ngay: String(h.ngay_ban || "").slice(0, 10), nv: h.nv || "", kh: h.ma_kh || "", ten: h.ten_kh || "", tien: h.tien || 0, tt: h.trang_thai, gui: h.ngay_gui_ke_toan || null, xuat: h.ngay_xuat || null, so: h.so_hd_vat || "" })) }; }
+        else { const x = f.vat, mine = x.hd.filter((h) => tenMa[h.nv] === ma); // sale: chỉ hóa đơn của chính mình, không tiền, không SĐT
+          if (mine.length || cur.thang[x.ky]?.vat) (cur.thang[x.ky] ||= {}).vat = { chot: String(x.chot_so_luc || "").replace("T", " "), tam_tinh: !!x.thang_chua_ket_thuc,
+            hd: mine.map((h) => ({ hd: h.ma_don, ngay: String(h.ngay_ban || "").slice(0, 10), ten: h.ten_kh || "", tt: h.trang_thai, gui: h.ngay_gui_ke_toan || null, xuat: h.ngay_xuat || null })) }; }
         continue;
       }
       if (f.cham_cong) { // chấm công: chỉ gói GD (số ngày, không chi tiết giờ)

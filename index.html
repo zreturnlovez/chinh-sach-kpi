@@ -255,6 +255,28 @@ async function loadLive() {
 }
 const fmtChot = (x) => String(x || "").replace(/^(\d+)-(\d+)-(\d+) (.*)$/, "$4 ngày $3/$2/$1");
 const daysOf = (k) => { const [y, m] = k.split("-").map(Number); return new Date(y, m, 0).getDate(); };
+function hdCard(k) {
+  const V = LM?.thang?.[k]?.vat; if (!V) return "";
+  const t = ME.cfg?.THANG || {}, H = t.han_xuat_hd_ngay ?? 5, ld = daysOf(k), chot = (t.chot?.[k] || `${k}-${String(ld).padStart(2, "0")}T${t.chot_gio || "23:59"}`).replace("T", " ");
+  const dl = V.chot || "", closed = dl >= chot, cut = (closed ? chot : dl).slice(0, 10), gt = ME.gt || {};
+  const add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); }, dd = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5), f = (d) => d ? d.split("-").reverse().join("/") : "";
+  const sapToi = add(cut, 2), tre = [], sap = []; let N = 0, ok = 0;
+  for (const h of V.hd) {
+    if (h.tt === "khong_can") continue; N++; const due = add(h.ngay, H), g = gt[h.hd];
+    if (h.tt === "da_xuat" && h.xuat) { const d = dd(h.ngay, h.xuat); if (d > H) tre.push({ ...h, due, loai: "Xuất trễ " + d + " ngày", g }); else ok++; continue; }
+    const qua = due < cut;
+    if (closed ? (t.hd_cuoi_thang !== "doi" || qua) : qua) tre.push({ ...h, due, loai: h.tt === "chua_gui_ke_toan" ? "Chưa gửi kế toán" : "Đã gửi, kế toán chưa xuất", g });
+    else if (due <= sapToi) sap.push({ ...h, due, loai: h.tt === "chua_gui_ke_toan" ? "Chưa gửi kế toán" : "Đã gửi, chưa xuất" });
+  }
+  const KQ = { chap: "Được chấp nhận, không trừ", khong: "Không chấp nhận, vẫn trừ" };
+  const row = (h, x) => `<tr><td style="text-align:left">${esc(h.ten || "—")}</td><td>${esc(h.hd)}</td><td>${f(h.ngay)}</td><td>${h.gui ? f(h.gui) : "chưa gửi"}</td><td>${f(h.due)}</td><td>${esc(h.loai)}</td>${x ? `<td>${esc(h.g ? KQ[h.g.kq] || "Chưa giải trình" : "Chưa giải trình")}${h.g?.ghi ? `<br><small class="note">${esc(h.g.ghi)}</small>` : ""}</td>` : ""}</tr>`;
+  const th = (x) => `<thead><tr><th style="text-align:left">Khách</th><th>Đơn</th><th>Ngày bán</th><th>Gửi kế toán</th><th>Hạn xuất</th><th>Tình trạng</th>${x ? "<th>Giải trình</th>" : ""}</tr></thead>`;
+  return `<div class="card"><div class="bar-h"><h3 style="margin:0">Hóa đơn VAT tháng ${k.slice(5)}</h3><span class="note">${closed ? "đã chốt tháng" : "tạm tính đến " + esc(fmtChot(dl))}</span></div>
+   <div class="facts" style="margin-bottom:10px"><div class="fact"><span>Bill phải xuất</span><b>${N}</b></div><div class="fact"><span>Xuất đúng hạn ${H} ngày</span><b>${ok}</b></div><div class="fact"><span>Trễ hoặc chưa xuất</span><b${tre.length ? ' style="color:#b91c1c"' : ""}>${tre.length}</b></div><div class="fact"><span>Sắp tới hạn (2 ngày tới)</span><b${sap.length ? ' style="color:#d97706"' : ""}>${sap.length}</b></div></div>
+   ${sap.length ? `<h4 style="margin:8px 0 4px">Sắp tới hạn: nhắc kế toán xuất ngay</h4><div style="overflow:auto"><table>${th(0)}<tbody>${sap.map((h) => row(h, 0)).join("")}</tbody></table></div>` : ""}
+   ${tre.length ? `<h4 style="margin:12px 0 4px">Bill trễ hoặc chưa xuất</h4><div style="overflow:auto"><table>${th(1)}<tbody>${tre.map((h) => row(h, 1)).join("")}</tbody></table></div>` : ""}
+   <p class="note">Hạn tính từ ngày bán. Gửi kế toán rồi vẫn phải theo dõi, nhắc kế toán xuất cho kịp: kế toán xuất chậm vẫn tính trễ cho anh/chị. Bill nào có lý do chính đáng thì nhắn giám đốc qua Zalo để giải trình; giám đốc chấp nhận thì bill đó không bị trừ. Bill còn treo lúc chốt tháng vẫn bị trừ dù chưa quá ${H} ngày.</p></div>`;
+}
 function dayCard(k, T) {
   const lm = LM?.thang?.[k]; if (!lm) return "";
   const n = daysOf(k), v = Array.from({ length: n }, (_, d) => lm.ngay?.[k + "-" + String(d + 1).padStart(2, "0")]?.thuan || 0);
@@ -314,7 +336,7 @@ function renderMe() {
   const hh0 = ok(i.S) ? hh(i.S) : null, kv = m.kv[k];
   const fact = (l, has, f) => `<div class="fact ${has ? "" : "miss"}"><span>${l}</span><b>${has ? f() : "Kế toán chưa nhập"}</b></div>`;
   let h = `<div class="facts">${fact("Doanh số thuần", ok(i.S), () => vnd(i.S))}${fact("Chỉ tiêu tháng", ok(i.T), () => vnd(i.T))}${kmNA ? `<div class="fact"><span>Khách mới</span><b style="font-size:15px">Tính từ 01/2027</b></div>` : fact("Khách mới", ok(i.K), () => i.K + (i.G ? " / " + i.G + " khách" : ""))}${fact("Bill phải xuất", ok(i.N), () => i.N + " bill")}${fact("Bill trễ 1 ngày / lâu hơn", ok(i.T1) && ok(i.T2), () => i.T1 + " / " + i.T2)}${fact("Đã thu / nợ đến hạn", ok(i.D) && ok(i.P), () => tr(i.P) + " / " + tr(i.D))}</div>
-   ${dayCard(k, i.T)}
+   ${dayCard(k, i.T)}${hdCard(k)}
    <div class="note">Nguồn: ${esc(rec.nguon || "")}${rec.cap_nhat ? " · cập nhật " + esc(rec.cap_nhat) : ""} · ${ST[r ? (rec.st === "thieu" ? "cho" : rec.st) : "thieu"] || ""}</div>`;
   const kvCard = kv ? `<div class="card"><h3>Công nợ khách của anh/chị trên KiotViet</h3><div class="ln"><span>Dư nợ hiện tại${kv.ngay_no ? " (" + esc(kv.ngay_no) + ")" : ""}</span><b>${vnd(kv.no)}</b></div><div class="ln"><span>Số khách còn nợ</span><b>${kv.so_kh_no}</b></div><div class="ln"><span>Nợ quá 30 ngày</span><b>${vnd(kv.no_qua_30_ngay)}</b></div></div>` : "";
   if (!r) {
