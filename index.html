@@ -287,11 +287,12 @@ function renderMe() {
   }
   if (!rec) { body.innerHTML = `<div class="card"><h2>Chưa có số liệu</h2><p class="note">Kế toán chưa nạp số tháng nào cho anh/chị.</p></div>`; return; }
   const w = C.w, i = { ...rec.input }; if (i.T == null) i.T = m.T; if (i.G == null) i.G = m.G;
+  const kmNA = k < "2027-01"; if (kmNA) { i.K = 1; i.G = 1; }
   const miss = Object.keys(NAME).filter((x) => !ok(i[x]));
   let r = null, err = ""; if (!miss.length) try { r = calc(i); } catch (e) { err = e.message; }
   const hh0 = ok(i.S) ? hh(i.S) : null, kv = m.kv[k];
   const fact = (l, has, f) => `<div class="fact ${has ? "" : "miss"}"><span>${l}</span><b>${has ? f() : "Kế toán chưa nhập"}</b></div>`;
-  let h = `<div class="facts">${fact("Doanh số thuần", ok(i.S), () => vnd(i.S))}${fact("Chỉ tiêu tháng", ok(i.T), () => vnd(i.T))}${fact("Khách mới", ok(i.K), () => i.K + (i.G ? " / " + i.G + " khách" : ""))}${fact("Bill phải xuất", ok(i.N), () => i.N + " bill")}${fact("Bill trễ 1 ngày / lâu hơn", ok(i.T1) && ok(i.T2), () => i.T1 + " / " + i.T2)}${fact("Đã thu / nợ đến hạn", ok(i.D) && ok(i.P), () => tr(i.P) + " / " + tr(i.D))}</div>
+  let h = `<div class="facts">${fact("Doanh số thuần", ok(i.S), () => vnd(i.S))}${fact("Chỉ tiêu tháng", ok(i.T), () => vnd(i.T))}${kmNA ? `<div class="fact"><span>Khách mới</span><b style="font-size:15px">Tính từ 01/2027</b></div>` : fact("Khách mới", ok(i.K), () => i.K + (i.G ? " / " + i.G + " khách" : ""))}${fact("Bill phải xuất", ok(i.N), () => i.N + " bill")}${fact("Bill trễ 1 ngày / lâu hơn", ok(i.T1) && ok(i.T2), () => i.T1 + " / " + i.T2)}${fact("Đã thu / nợ đến hạn", ok(i.D) && ok(i.P), () => tr(i.P) + " / " + tr(i.D))}</div>
    ${dayCard(k, i.T)}
    <div class="note">Nguồn: ${esc(rec.nguon || "")}${rec.cap_nhat ? " · cập nhật " + esc(rec.cap_nhat) : ""} · ${ST[r ? (rec.st === "thieu" ? "cho" : rec.st) : "thieu"] || ""}</div>`;
   const kvCard = kv ? `<div class="card"><h3>Công nợ khách của anh/chị trên KiotViet</h3><div class="ln"><span>Dư nợ hiện tại${kv.ngay_no ? " (" + esc(kv.ngay_no) + ")" : ""}</span><b>${vnd(kv.no)}</b></div><div class="ln"><span>Số khách còn nợ</span><b>${kv.so_kh_no}</b></div><div class="ln"><span>Nợ quá 30 ngày</span><b>${vnd(kv.no_qua_30_ngay)}</b></div></div>` : "";
@@ -301,18 +302,18 @@ function renderMe() {
     const parts = [["Hoa hồng", r.hoa_hong, "#f59e0b"], ["Trách nhiệm", r.trach_nhiem, "#ea580c"], ["Thưởng KPI", r.thuong, "#ffffff"]];
     h += `<div class="mgrid"><div style="display:grid;gap:14px"><div class="hero"><div><div class="lb">Hoa hồng, trách nhiệm và thưởng tháng ${k.slice(5)}</div><div class="num">${vnd(r.tong)}</div><div class="sub">Xếp loại <b style="color:#fff">${r.xl}</b> · chưa gồm lương và chuyên cần</div></div>${ring(r.diem)}
      <div class="stackbar">${parts.map(([, v, col]) => `<i style="width:${r.tong ? v / r.tong * 100 : 0}%;background:${col}"></i>`).join("")}</div><div class="leg">${parts.map(([n, v, col]) => `<span><i style="background:${col}"></i>${n} ${vnd(v)}</span>`).join("")}</div></div>
-     <div class="meters">${[["Hóa đơn", r.pHd, w.hoa_don], ["Thu nợ", r.pNo, w.thu_no], ["Khách mới", r.pK, w.khach_moi]].map(([n, v, mx]) => `<div class="meter"><span>${n}</span><b>${n2(v)}<small style="font-size:14px;color:var(--mute)">/${mx}</small></b><div class="k-bar"><i style="width:${v / mx * 100}%"></i></div></div>`).join("")}</div>
+     <div class="meters">${[["Hóa đơn", r.pHd, w.hoa_don], ["Thu nợ", r.pNo, w.thu_no], [kmNA ? "Khách mới (từ 01/2027)" : "Khách mới", r.pK, w.khach_moi]].map(([n, v, mx]) => `<div class="meter"><span>${n}</span><b>${n2(v)}<small style="font-size:14px;color:var(--mute)">/${mx}</small></b><div class="k-bar"><i style="width:${v / mx * 100}%"></i></div></div>`).join("")}</div>
      <div class="card" style="padding:4px 18px"><div class="ln"><span>Hoa hồng lũy tiến<small>${vnd(r.goc)} theo bảng × ${pct(r.he)}</small></span><b>${vnd(r.hoa_hong)}</b></div><div class="ln"><span>Trách nhiệm<small>${vnd(C.trach_nhiem)} × ${n2(r.diem)} điểm</small></span><b>${vnd(r.trach_nhiem)}</b></div><div class="ln"><span>Thưởng KPI<small>Quỹ ${vnd(r.quy)} × ${n2(r.diem)} điểm</small></span><b>${vnd(r.thuong)}</b></div></div></div><div style="display:grid;gap:14px">`;
     const ops = [], a = (l, mm) => { try { const x = calc({ ...i, ...mm }); if (x.tong > r.tong) ops.push([l, x.tong - r.tong]); } catch {} };
     if (i.S < i.T) a(`Bán đủ chỉ tiêu, thêm ${tr(i.T - i.S)}`, { S: i.T });
     const nx = C.moc.find((x) => x > i.S); if (nx) a(`Bán thêm ${tr(nx - i.S)} để lên bậc ${(C.bps[C.moc.indexOf(nx) + 1] / 100).toLocaleString("vi-VN")}%`, { S: nx });
     if (i.D && i.P < i.D) a(`Thu đủ ${tr(i.D - i.P)} nợ còn lại`, { P: i.D });
-    if (i.K < i.G) a("Thêm 1 khách mới", { K: i.K + 1 });
+    if (!kmNA && i.K < i.G) a("Thêm 1 khách mới", { K: i.K + 1 });
     if (i.T1 || i.T2) a("Không để bill nào trễ", { T1: 0, T2: 0 });
     if (ops.length) h += `<div class="card"><h3>Cách tăng thu nhập nhanh nhất</h3>` + ops.sort((x, y) => y[1] - x[1]).slice(0, 4).map(([l, v]) => `<div class="opp"><div>${l}</div><b>+${vnd(v)}</b></div>`).join("") + `</div>`;
     h += `<div class="card"><h3>Hoa hồng từng bậc</h3>` + r.bac.map((t) => { const cap = t.den === Infinity ? null : t.den - t.tu, wd = cap ? Math.min(100, t.phan / cap * 100) : (t.phan > 0 ? 100 : 0); return `<div class="tier"><div>${t.den === Infinity ? "Trên " + tr(t.tu) : tr(t.tu).replace(" triệu", "") + "–" + tr(t.den)}<br><small class="note">${(t.bps / 100).toLocaleString("vi-VN")}%</small></div><div class="k-bar" style="height:14px"><i style="width:${wd}%;background:var(--blue)"></i></div><div class="amt">${vnd(t.tien)}</div></div>`; }).join("") + `</div>` + kvCard + `</div></div>`;
   }
-  h += `<details class="card"><summary><b>Cách tính KPI</b></summary><ul><li>Hoa hồng lũy tiến từng phần: ${C.bps.map((b) => (b / 100).toLocaleString("vi-VN") + "%").join(" → ")} theo các mốc ${C.moc.map((x) => tr(x)).join(", ")}.</li><li>Điểm KPI 100: hóa đơn ${w.hoa_don} (trễ 1 ngày trừ ${C.tre1}, trễ lâu trừ ${C.tre2} mỗi bill), thu nợ ${w.thu_no} (thiếu mỗi 1% trừ ${n2(w.thu_no / (100 - C.no_san))}), khách mới ${w.khach_moi}.</li><li>Hoa hồng nhận = theo bảng × (${C.hh_san}% + ${100 - C.hh_san}% × điểm). Trách nhiệm ${vnd(C.trach_nhiem)} × điểm. Thưởng = quỹ ${vnd(C.quy)} mở theo % chỉ tiêu × điểm.</li></ul></details>`;
+  h += `<details class="card"><summary><b>Cách tính KPI</b></summary><ul><li>Hoa hồng lũy tiến từng phần: ${C.bps.map((b) => (b / 100).toLocaleString("vi-VN") + "%").join(" → ")} theo các mốc ${C.moc.map((x) => tr(x)).join(", ")}.</li><li>Điểm KPI 100: hóa đơn ${w.hoa_don} (trễ 1 ngày trừ ${C.tre1}, trễ lâu trừ ${C.tre2} mỗi bill), thu nợ ${w.thu_no} (thiếu mỗi 1% trừ ${n2(w.thu_no / (100 - C.no_san))}), khách mới ${w.khach_moi} (khách mới = tạo hồ sơ và mua lần đầu trong cùng tháng, tính từ 01/2027).</li><li>Hoa hồng nhận = theo bảng × (${C.hh_san}% + ${100 - C.hh_san}% × điểm). Trách nhiệm ${vnd(C.trach_nhiem)} × điểm. Thưởng = quỹ ${vnd(C.quy)} mở theo % chỉ tiêu × điểm.</li></ul></details>`;
   body.innerHTML = h;
 }
 $("#meKy").addEventListener("change", renderMe);
