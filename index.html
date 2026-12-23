@@ -337,10 +337,10 @@ async function open(payload, raw) {
     const app = await unseal(ub64(payload.appKey), await getJ("app.json"));
     document.open(); document.write(app); document.close(); return;
   }
-  ME = payload; setC(ME.cfg); await loadLive(); $("#login").classList.add("hide"); $("#me").classList.remove("hide"); renderMe();
+  ME = payload; setC(ME.cfg); if (ME.demo_lm) LM = ME.demo_lm; else await loadLive(); $("#login").classList.add("hide"); $("#me").classList.remove("hide"); renderMe();
 }
 async function login(u, p) {
-  const data = await getJ("data.json"), uh = await uhash(u), e = data.acc?.[uh];
+  const data = await getJ("data.json"), uh = await uhash(u), e = data.acc?.[uh] || (await getJ("demo.json").catch(() => ({}))).acc?.[uh];
   if (!e) throw new Error("Sai tên đăng nhập hoặc mật khẩu");
   const raw = await derive(p, ub64(e.s)); let payload;
   try { payload = JSON.parse(await unseal(raw, e)); } catch { throw new Error("Sai tên đăng nhập hoặc mật khẩu"); }
@@ -349,7 +349,7 @@ async function login(u, p) {
 }
 async function resume() {
   try { const ss = JSON.parse(sessionStorage.getItem("kpi27_s") || "null"), uh = sessionStorage.getItem("kpi27_u"); if (!ss || !uh) return;
-    const data = await getJ("data.json"), e = data.acc?.[uh]; if (!e) return; const raw = ub64(ss.k); await open(JSON.parse(await unseal(raw, e)), raw);
+    const data = await getJ("data.json"), e = data.acc?.[uh] || (await getJ("demo.json").catch(() => ({}))).acc?.[uh]; if (!e) return; const raw = ub64(ss.k); await open(JSON.parse(await unseal(raw, e)), raw);
   } catch { sessionStorage.clear(); }
 }
 const ring = (v) => { const R = 48, L = 2 * Math.PI * R, x = Math.max(0, Math.min(100, v)); return `<svg class="ring" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Điểm KPI ${n2(v)}"><circle cx="60" cy="60" r="${R}" fill="none" stroke="#13315c" stroke-width="12"/><circle cx="60" cy="60" r="${R}" fill="none" stroke="${x >= 90 ? "#f59e0b" : x >= 75 ? "#6ea0ff" : "#ea580c"}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${L * x / 100} ${L}" transform="rotate(-90 60 60)"/><text x="60" y="62" text-anchor="middle" font-size="28" font-weight="800">${Math.round(v)}</text><text x="60" y="82" text-anchor="middle" font-size="12" fill="#c8d6f0">điểm KPI</text></svg>`; };
@@ -402,7 +402,8 @@ function renderMe() {
   h += `<details class="card"><summary><b>Cách tính KPI</b></summary><ul><li>Hoa hồng lũy tiến từng phần: ${C.bps.map((b) => (b / 100).toLocaleString("vi-VN") + "%").join(" → ")} theo các mốc ${C.moc.map((x) => tr(x)).join(", ")}.</li><li>Điểm KPI 100: hóa đơn ${w.hoa_don} (trễ 1 ngày trừ ${C.tre1}, trễ lâu trừ ${C.tre2} mỗi bill), thu nợ ${w.thu_no} (thiếu mỗi 1% trừ ${n2(w.thu_no / (100 - C.no_san))}), khách mới ${w.khach_moi} (khách mới = tạo hồ sơ và mua lần đầu trong cùng tháng, tính từ 01/2027).</li><li>Hoa hồng nhận = theo bảng × (${C.hh_san}% + ${100 - C.hh_san}% × điểm). Trách nhiệm ${vnd(C.trach_nhiem)} × điểm. Thưởng = quỹ ${vnd(C.quy)} mở theo % chỉ tiêu × điểm.</li></ul></details>`;
   let lt = ""; if (!phieu && !["duyet", "chi"].includes(m.so[k]?.st)) try { lt = luongTam(k); } catch (e) { console.error("LUONG", e); }
   const tabs = `<div class="mtabs"><button type="button" data-tab="kpi" class="${TAB === "kpi" ? "on" : ""}">KPI và doanh số</button><button type="button" data-tab="luong" class="${TAB === "luong" ? "on" : ""}">🔒 Xem bảng lương</button></div>`;
-  body.innerHTML = tabs + (TAB === "luong" ? ((phieu || lt) || '<div class="card"><p class="note">Tháng này chưa có bảng lương.</p></div>') + '<p class="note" style="text-align:center">Xem xong bấm "KPI và doanh số" để ẩn bảng lương.</p>' : h);
+  const nhap = m.demo ? '<div class="card" style="background:#fff7e6;border:2px dashed #f59e0b;color:#7a4a00"><b>BẢN NHÁP</b>: số giả định để thử cách tính (lương cứng 5 triệu, chỉ tiêu 550 triệu, làm đủ mọi việc). Không phải số thật của ai.</div>' : "";
+  body.innerHTML = nhap + tabs + (TAB === "luong" ? ((phieu || lt) || '<div class="card"><p class="note">Tháng này chưa có bảng lương.</p></div>') + '<p class="note" style="text-align:center">Xem xong bấm "KPI và doanh số" để ẩn bảng lương.</p>' : h);
 }
 // Bảng lương tạm tính của chính sale, tự đổi mỗi lần nạp số (chỉ xem; lương chính thức là phiếu lương sau khi giám đốc duyệt)
 function luongTam(k) {
@@ -432,7 +433,7 @@ function luongTam(k) {
   // tính tiền (cách anh chốt 22/12)
   const ln = [], miss = [], put = (ten, tien, ly) => { if (tien == null) miss.push(ten); ln.push({ ten, tien, ly }); };
   const dds = T ? Math.max(0, Math.min(100, S / T * 100)) : null, tru = t.luong_tru_diem ?? 0.5;
-  const LCn = L0.ten || "Lương tháng"; put(LCn, LC != null && S != null && T ? LC - Math.round(LC * (100 - dds) * tru / 100) : null, LC == null ? "chưa có số" : !T ? "chưa có chỉ tiêu tháng" : `Bán ${n2(dds)}% chỉ tiêu (${tr(S)}/${tr(T)})` + (dds < 100 ? `, giảm ${vnd(Math.round(LC * (100 - dds) * tru / 100))} (${n2(tru)}% mỗi điểm thiếu)` : ", nhận đủ"));
+  const LCn = L0.ten || "Lương tháng"; put(LCn, LC != null && S != null && T ? LC - Math.round(LC * (100 - dds) * tru / 100) : null, LC == null ? "chưa có số" : !T ? "chưa có chỉ tiêu tháng" : `Bán ${n2(S / T * 100)}% chỉ tiêu (${tr(S)}/${tr(T)})` + (dds < 100 ? `, giảm ${vnd(Math.round(LC * (100 - dds) * tru / 100))} (${n2(tru)}% mỗi điểm thiếu)` : ", nhận đủ"));
   if (S != null) { const goc = hh(S), loai = Math.round(Math.min(O || 0, S) * C.giu / 100), h2 = hh(S - loai); put("Hoa hồng lũy tiến", h2, `Doanh số ${vnd(S)}` + (goc > h2 ? `; tạm giữ ${vnd(goc - h2)} vì còn ${vnd(O)} nợ quá hạn, thu được sẽ trả lại` : "")); } else put("Hoa hồng lũy tiến", null, "chưa có doanh số");
   const ht = T ? S / T : null, bd0 = C.pbd / 100, mo = ht == null ? null : bd0 >= 1 ? (ht >= 1 ? 1 : 0) : Math.max(0, Math.min(1, (ht - bd0) / (1 - bd0))), quy = mo == null ? null : C.pquy * mo;
   const tl = D ? P / D : D === 0 ? 1 : null, hsNo = tl == null ? null : (C.pbac.find(([a]) => tl * 100 >= a - 1e-9) || [0, 0])[1] / 100;
