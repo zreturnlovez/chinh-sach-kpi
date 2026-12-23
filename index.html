@@ -127,7 +127,7 @@ input[type=range]{padding:0;border:0;min-height:32px;accent-color:var(--blue);ba
 .pod{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:center}
 .pod .n{font-size:34px;font-weight:800;color:var(--acc2)}.pod.first{background:var(--navy);color:#fff;padding-block:26px}.pod.first .n{color:var(--acc)}
 .pod b{display:block;font-size:17px}.pod small{color:var(--mute)}.pod.first small{color:#c8d6f0}
-.doc{max-width:80ch}#hdBody{max-width:1100px}#hdBody .scroll{overflow-x:visible}#hdBody table{width:100%;table-layout:auto}#hdBody td,#hdBody th{white-space:normal;vertical-align:top}.doc h3{margin-top:1.4em}.doc li{margin-bottom:.4em}
+.mtabs{display:flex;gap:8px;margin:0 0 14px}.mtabs button{flex:1;padding:12px;border:2px solid var(--line);background:var(--card);border-radius:12px;font-weight:700;color:var(--ink);cursor:pointer}.mtabs button.on{background:var(--navy,#0b2545);color:#fff;border-color:var(--navy,#0b2545)}.doc{max-width:80ch}#hdBody{max-width:1100px}#hdBody .scroll{overflow-x:visible}#hdBody table{width:100%;table-layout:auto}#hdBody td,#hdBody th{white-space:normal;vertical-align:top}.doc h3{margin-top:1.4em}.doc li{margin-bottom:.4em}
 .steps{counter-reset:s;display:grid;gap:10px;padding:0;list-style:none}
 .steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .steps li::before{content:counter(s);width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800}
@@ -354,6 +354,7 @@ async function resume() {
 }
 const ring = (v) => { const R = 48, L = 2 * Math.PI * R, x = Math.max(0, Math.min(100, v)); return `<svg class="ring" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Điểm KPI ${n2(v)}"><circle cx="60" cy="60" r="${R}" fill="none" stroke="#13315c" stroke-width="12"/><circle cx="60" cy="60" r="${R}" fill="none" stroke="${x >= 90 ? "#f59e0b" : x >= 75 ? "#6ea0ff" : "#ea580c"}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${L * x / 100} ${L}" transform="rotate(-90 60 60)"/><text x="60" y="62" text-anchor="middle" font-size="28" font-weight="800">${Math.round(v)}</text><text x="60" y="82" text-anchor="middle" font-size="12" fill="#c8d6f0">điểm KPI</text></svg>`; };
 const ST = { thieu: "Chờ kế toán nhập đủ số", cho: "Chờ giám đốc duyệt", duyet: "Đã duyệt", chi: "Đã chi" };
+let TAB = "kpi"; // mở web luôn vào tab KPI, không hiện tiền lương; bảng lương chỉ hiện khi sale tự bấm tab
 function renderMe() {
   const m = ME; $("#meTen").textContent = m.ten; $("#meMa").textContent = m.ma + " · KPI 2027";
   const kys = [...new Set([...Object.keys(m.so), ...Object.keys(LM?.thang || {})])].sort().reverse(), sel = $("#meKy");
@@ -400,7 +401,8 @@ function renderMe() {
   h += khachCard(k);
   h += `<details class="card"><summary><b>Cách tính KPI</b></summary><ul><li>Hoa hồng lũy tiến từng phần: ${C.bps.map((b) => (b / 100).toLocaleString("vi-VN") + "%").join(" → ")} theo các mốc ${C.moc.map((x) => tr(x)).join(", ")}.</li><li>Điểm KPI 100: hóa đơn ${w.hoa_don} (trễ 1 ngày trừ ${C.tre1}, trễ lâu trừ ${C.tre2} mỗi bill), thu nợ ${w.thu_no} (thiếu mỗi 1% trừ ${n2(w.thu_no / (100 - C.no_san))}), khách mới ${w.khach_moi} (khách mới = tạo hồ sơ và mua lần đầu trong cùng tháng, tính từ 01/2027).</li><li>Hoa hồng nhận = theo bảng × (${C.hh_san}% + ${100 - C.hh_san}% × điểm). Trách nhiệm ${vnd(C.trach_nhiem)} × điểm. Thưởng = quỹ ${vnd(C.quy)} mở theo % chỉ tiêu × điểm.</li></ul></details>`;
   let lt = ""; if (!phieu && !["duyet", "chi"].includes(m.so[k]?.st)) try { lt = luongTam(k); } catch (e) { console.error("LUONG", e); }
-  body.innerHTML = (phieu || lt) + h;
+  const tabs = `<div class="mtabs"><button type="button" data-tab="kpi" class="${TAB === "kpi" ? "on" : ""}">KPI và doanh số</button><button type="button" data-tab="luong" class="${TAB === "luong" ? "on" : ""}">🔒 Xem bảng lương</button></div>`;
+  body.innerHTML = tabs + (TAB === "luong" ? ((phieu || lt) || '<div class="card"><p class="note">Tháng này chưa có bảng lương.</p></div>') + '<p class="note" style="text-align:center">Xem xong bấm "KPI và doanh số" để ẩn bảng lương.</p>' : h);
 }
 // Bảng lương tạm tính của chính sale, tự đổi mỗi lần nạp số (chỉ xem; lương chính thức là phiếu lương sau khi giám đốc duyệt)
 function luongTam(k) {
@@ -492,7 +494,8 @@ function khachCard(k) {
   return `<div class="card"><div class="bar-h"><h3 style="margin:0">Khách mua hàng của anh/chị tháng ${k.slice(5)}</h3><span class="note">${st.rows.length} khách · ${st.rows.reduce((a, r) => a + r.n, 0)} đơn${st.coThangTruoc ? ` · ${cu} khách tháng trước cũng mua` : ""}</span></div>
    <details style="margin-top:10px"><summary><b>Xem danh sách ${st.rows.length} khách</b></summary>${khachTable(st, { sdt: SDT() })}</details><details style="margin-top:10px"><summary><b>Khách mua theo từng ngày</b></summary>${ngayTable(TD[k], { sdt: SDT() })}</details>${lauCard(TD, k)}</div>`;
 }
-$("#meKy").addEventListener("change", renderMe);
+$("#meKy").addEventListener("change", () => { TAB = "kpi"; renderMe(); });
+$("#meBody").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { TAB = b.dataset.tab; renderMe(); window.scrollTo(0, 0); } });
 $("#meOut").addEventListener("click", () => { sessionStorage.clear(); location.reload(); });
 $("#lgEye").addEventListener("click", () => { const p = $("#lgP"); p.type = p.type === "password" ? "text" : "password"; $("#lgEye").textContent = p.type === "password" ? "Hiện" : "Ẩn"; });
 $("#fLogin").addEventListener("submit", async (e) => {
