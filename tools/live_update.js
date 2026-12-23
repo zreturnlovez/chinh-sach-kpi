@@ -30,12 +30,17 @@ async function writeLive(keys, oldLive, tenMa = {}, months) {
         if (ma === "GD") { const x = f.cham_cong; (cur.thang[x.ky] ||= {}).cham_cong = { chot, tam_tinh: !!x.thang_chua_ket_thuc,
           nv: Object.fromEntries(x.nv.map((n) => [n.ten, { chuan: n.ngay_cong_chuan, cong: n.ngay_cong_thuc_te, phep: n.nghi_phep || 0, kp: n.nghi_khong_phep || 0, nghi: n.nghi_tong || 0, xem: n.chua_cham_cong_can_xem || 0, tre: n.di_tre_lan || 0, tre_phut: n.di_tre_tong_phut || 0,
             xem_ngay: (n.chi_tiet || []).filter((c) => /can_xem/.test(c.trang_thai || "")).map((c) => c.ngay).filter(Boolean) }])) }; }
+        else { const x = f.cham_cong, n = x.nv.find((n) => tenMa[n.ten] === ma); // sale: chỉ số ngày nghỉ, đi trễ của chính mình
+          if (n) (cur.thang[x.ky] ||= {}).cham_cong = { chot, tam_tinh: !!x.thang_chua_ket_thuc, phep: n.nghi_phep || 0, kp: n.nghi_khong_phep || 0, nghi: n.nghi_tong || 0, tre: n.di_tre_lan || 0 }; }
         continue;
       }
       if (f.thu_no) { // thu nợ theo hóa đơn (tên khách, không SĐT): chỉ gói GD
         if (ma === "GD") { const x = f.thu_no; (cur.thang[x.ky] ||= {}).thu_no = { chot, tam_tinh: !!x.thang_chua_ket_thuc,
           hd: x.hd.map((h) => ({ hd: h.ma_hd, loai: h.loai, ngay: String(h.ngay_ban || "").slice(0, 10), nv: h.nv || h.phu_trach_kh || "", kh: h.ma_kh || "", ten: h.ten_kh || "", tong: h.tong || 0, dau: h.con_no_dau_thang || 0, ps: h.phat_sinh_trong_thang || 0, cuoi: h.con_no_cuoi_ky || 0,
             tt: (h.thanh_toan || []).map((t) => [String(t.ngay).slice(0, 10), t.so_tien, t.loai || ""]) })) }; }
+        else { const x = f.thu_no, mine = x.hd.filter((h) => tenMa[h.nv || h.phu_trach_kh] === ma); // sale: nợ hóa đơn của mình, chỉ mã khách để tra hạn, không tên, không SĐT
+          if (mine.length || cur.thang[x.ky]?.thu_no) (cur.thang[x.ky] ||= {}).thu_no = { chot, tam_tinh: !!x.thang_chua_ket_thuc,
+            hd: mine.map((h) => ({ kh: h.ma_kh || "", ngay: String(h.ngay_ban || "").slice(0, 10), dau: h.con_no_dau_thang || 0, ps: h.phat_sinh_trong_thang || 0, cuoi: h.con_no_cuoi_ky || 0, tt: (h.thanh_toan || []).map((t) => [String(t.ngay).slice(0, 10), t.so_tien]) })) }; }
         continue;
       }
       if (ma === "GD") {
@@ -47,7 +52,8 @@ async function writeLive(keys, oldLive, tenMa = {}, months) {
       if (f.don) { // đơn của người bán này (không có SĐT)
         const mine = f.don.filter((d) => tenMa[d.nv] === ma).map((d) => ({ hd: d.hd, ngay: String(d.ngay).slice(0, 10), kh: d.ma_kh || "", ten: d.ten_kh || "Khách lẻ", tien: d.tien, tra: d.loai === "tra" ? 1 : 0 }));
         const t = (cur.thang[f.ky] ||= {}); t.don = mine;
-        const sdt = Object.fromEntries(f.don.filter((d) => tenMa[d.nv] === ma && d.ma_kh && d.sdt).map((d) => [d.ma_kh, d.sdt])); if (Object.keys(sdt).length) t.sdt = sdt; // SĐT khách của chính sale này (anh cho sale nhắn Zalo khách) t.chot = chot || t.chot; t.tam_tinh = !!f.thang_chua_ket_thuc; if (f.du_lieu_toi) t.du_lieu_toi = String(f.du_lieu_toi).replace("T", " ");
+        const sdt = Object.fromEntries(f.don.filter((d) => tenMa[d.nv] === ma && d.ma_kh && d.sdt).map((d) => [d.ma_kh, d.sdt])); if (Object.keys(sdt).length) t.sdt = sdt; // SĐT khách của chính sale này (anh cho sale nhắn Zalo khách)
+        t.chot = chot || t.chot; t.tam_tinh = !!f.thang_chua_ket_thuc; if (f.du_lieu_toi) t.du_lieu_toi = String(f.du_lieu_toi).replace("T", " ");
         if (!f.nhan_vien) { t.ngay = {}; for (const d of mine) { const x = (t.ngay[d.ngay] ||= { thuan: 0, so_hd: 0 }); x.thuan += d.tien; if (!d.tra) x.so_hd++; } }
       }
       if (!f.nhan_vien) continue;
