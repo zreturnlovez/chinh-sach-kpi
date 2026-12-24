@@ -292,10 +292,11 @@ const SDT = () => Object.assign({}, ...Object.values(LM?.thang || {}).map((t) =>
 const zaloBtn = (kh) => { const x = SDT()[kh], z = zaloNum(x); return z ? ` <a class="zalo" href="https://zalo.me/${z}" target="_blank" rel="noopener" title="Nhắn Zalo ${esc(z)}">Zalo</a>` : ""; };
 // Giải trình bill trễ: sale gõ lý do, gửi lên địa chỉ Google Apps Script của giám đốc. Nội dung mã hóa bằng khóa riêng của sale (chỉ sale đó và giám đốc mở được).
 let MYGT = {}, MYGT_T = 0;
-const gtUrl = () => ME?.cfg?.THANG?.gt_url || "";
+let GT_PUB = ""; // địa chỉ công khai trong gt.json (không bí mật: nội dung gửi đi đều mã hóa)
+const gtUrl = () => ME?.cfg?.THANG?.gt_url || GT_PUB;
 const gtId = async () => hex(await crypto.subtle.digest("SHA-256", te.encode("kpi27gt|" + ME.ma))).slice(0, 32);
 async function loadMyGT() {
-  MYGT_T = Date.now(); const u = gtUrl(); if (!u || !ME.dk) return;
+  MYGT_T = Date.now(); try { GT_PUB = (await getJ("gt.json")).url || ""; } catch {} const u = gtUrl(); if (!u || !ME.dk) return;
   try { const r = await (await fetch(u + (u.includes("?") ? "&" : "?") + "t=" + Date.now())).json(), id = await gtId(), o = {};
     for (const x of r.rows || []) if (x.id === id) try { const v = JSON.parse(await unseal(ub64(ME.dk), x)); if (v.hd) o[v.hd] = v; } catch {}
     MYGT = o; } catch {}
