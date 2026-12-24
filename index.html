@@ -290,6 +290,31 @@ const daysOf = (k) => { const [y, m] = k.split("-").map(Number); return new Date
 const zaloNum = (x) => { let d = String(x || "").replace(/\D/g, ""); if (d.startsWith("84") && d.length === 11) d = "0" + d.slice(2); return /^0[35789]\d{8}$/.test(d) ? d : null; };
 const SDT = () => Object.assign({}, ...Object.values(LM?.thang || {}).map((t) => t.sdt || {}));
 const zaloBtn = (kh) => { const x = SDT()[kh], z = zaloNum(x); return z ? ` <a class="zalo" href="https://zalo.me/${z}" target="_blank" rel="noopener" title="Nhắn Zalo ${esc(z)}">Zalo</a>` : ""; };
+// Giải trình bill trễ: sale gõ lý do, gửi lên địa chỉ Google Apps Script của giám đốc. Nội dung mã hóa bằng khóa riêng của sale (chỉ sale đó và giám đốc mở được).
+let MYGT = {}, MYGT_T = 0;
+const gtUrl = () => ME?.cfg?.THANG?.gt_url || "";
+const gtId = async () => hex(await crypto.subtle.digest("SHA-256", te.encode("kpi27gt|" + ME.ma))).slice(0, 32);
+async function loadMyGT() {
+  MYGT_T = Date.now(); const u = gtUrl(); if (!u || !ME.dk) return;
+  try { const r = await (await fetch(u + (u.includes("?") ? "&" : "?") + "t=" + Date.now())).json(), id = await gtId(), o = {};
+    for (const x of r.rows || []) if (x.id === id) try { const v = JSON.parse(await unseal(ub64(ME.dk), x)); if (v.hd) o[v.hd] = v; } catch {}
+    MYGT = o; } catch {}
+}
+async function sendGT(hd, ly) {
+  const u = gtUrl(); if (!u || !ME.dk) throw new Error("Giám đốc chưa bật chức năng gửi giải trình, tạm thời nhắn qua Zalo");
+  const v = { ma: ME.ma, hd, ly: String(ly).slice(0, 500), luc: new Date().toLocaleString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }) };
+  const iv = crypto.getRandomValues(new Uint8Array(12)), k = await crypto.subtle.importKey("raw", ub64(ME.dk), "AES-GCM", false, ["encrypt"]);
+  const c = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, te.encode(JSON.stringify(v))));
+  const r = await fetch(u, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ id: await gtId(), i: b64(iv), c: b64(c) }) });
+  const j = await r.json().catch(() => ({})); if (!j.ok) throw new Error("Gửi chưa được, thử lại sau");
+  MYGT[hd] = v;
+}
+function gtForm(h) {
+  if (h.g?.kq === "chap" || ME.demo) return "";
+  const s = MYGT[h.hd];
+  return `<div style="margin-top:6px;text-align:left">${s ? `<div style="padding:4px 6px;border-left:3px solid var(--acc);background:#fff7e6"><small><b>Đã gửi</b> ${esc(String(s.luc).slice(0, 16))}</small><br>${esc(s.ly)}</div>` : ""}
+    <textarea data-gtf="${esc(h.hd)}" rows="2" maxlength="500" placeholder="${s ? "Gửi lại nếu cần bổ sung" : "Lý do trễ, đã nhắc kế toán lúc nào"}" style="width:100%;margin-top:4px"></textarea><button type="button" class="sm" data-gts="${esc(h.hd)}">Gửi giải trình</button></div>`;
+}
 function hdCard(k) {
   const V = LM?.thang?.[k]?.vat; if (!V) return "";
   const t = ME.cfg?.THANG || {}, H = t.han_xuat_hd_ngay ?? 5, ld = daysOf(k), chot = (t.chot?.[k] || `${k}-${String(ld).padStart(2, "0")}T${t.chot_gio || "23:59"}`).replace("T", " ");
@@ -309,13 +334,13 @@ function hdCard(k) {
   const ttTag = (h, x) => x && h.loai.startsWith("Xuất trễ") ? `<span class="tg tg-do">${esc(h.loai)}</span>` : h.tt === "chua_gui_ke_toan" ? '<span class="tg tg-do">⚠ Chưa gửi kế toán</span>' : `<span class="tg ${x ? "tg-do" : "tg-cam"}">${x ? "Quá hạn, chưa xuất" : "Đã gửi, chờ xuất"}</span>`;
   const conTag = (h) => h.con == null ? "" : `<br><span class="tg ${h.con <= 1 ? "tg-do" : h.con <= 2 ? "tg-cam" : "tg-xam"}" style="margin-top:3px">${h.con <= 0 ? "hết hạn hôm nay" : "còn " + h.con + " ngày"}</span>`;
   const gtTag = (h) => h.g?.kq === "chap" ? '<span class="tg tg-xanh">Được chấp nhận, không trừ</span>' : h.g?.kq === "khong" ? '<span class="tg tg-do">Không chấp nhận</span>' : '<span class="tg tg-xam">Chưa giải trình</span>';
-  const row = (h, x) => `<tr class="${sev(h, x)}"><td style="text-align:left">${esc(h.ten || "—")}${zaloBtn(h.kh)}</td><td>${esc(h.hd)}</td><td>${f(h.ngay)}</td><td>${h.gui ? f(h.gui) : '<span class="tg tg-do">chưa gửi</span>'}</td><td>${f(h.due)}${conTag(h)}</td><td>${ttTag(h, x)}</td>${x ? `<td>${gtTag(h)}${h.g?.ghi ? `<br><small class="note">${esc(h.g.ghi)}</small>` : ""}</td>` : ""}</tr>`;
+  const row = (h, x) => `<tr class="${sev(h, x)}"><td style="text-align:left">${esc(h.ten || "—")}${zaloBtn(h.kh)}</td><td>${esc(h.hd)}</td><td>${f(h.ngay)}</td><td>${h.gui ? f(h.gui) : '<span class="tg tg-do">chưa gửi</span>'}</td><td>${f(h.due)}${conTag(h)}</td><td>${ttTag(h, x)}</td>${x ? `<td style="min-width:200px">${gtTag(h)}${h.g?.ghi ? `<br><small class="note">GĐ: ${esc(h.g.ghi)}</small>` : ""}${gtForm(h)}</td>` : ""}</tr>`;
   const th = (x) => `<thead><tr><th style="text-align:left">Khách</th><th>Đơn</th><th>Ngày bán</th><th>Gửi kế toán</th><th>Hạn xuất</th><th>Tình trạng</th>${x ? "<th>Giải trình</th>" : ""}</tr></thead>`;
   return `<div class="card"><div class="bar-h"><h3 style="margin:0">Hóa đơn VAT tháng ${k.slice(5)}</h3><span class="note">${closed ? "đã chốt tháng" : "tạm tính đến " + esc(fmtChot(dl))}</span></div>
    <div class="facts" style="margin-bottom:10px"><div class="fact"><span>Bill phải xuất</span><b>${N}</b></div><div class="fact"><span>Xuất đúng hạn ${H} ngày</span><b>${ok}</b></div><div class="fact ${tre.length ? "bad" : ""}"><span>Trễ hoặc chưa xuất (bị trừ tiền)</span><b>${tre.length}</b></div><div class="fact ${sap.length || treo.filter((h) => h.tt === "chua_gui_ke_toan").length ? "bad" : treo.length ? "warn" : ""}"><span>Đang treo chưa xuất</span><b>${treo.length}</b>${treo.filter((h) => h.tt === "chua_gui_ke_toan").length ? `<small style="display:block;color:#b91c1c;font-weight:700">${treo.filter((h) => h.tt === "chua_gui_ke_toan").length} bill chưa gửi kế toán</small>` : ""}${sap.length ? `<small style="color:#b91c1c">${sap.length} bill tới hạn trong 2 ngày</small>` : ""}</div></div>
    ${treo.length ? `<h4 style="margin:8px 0 4px">Đang treo chưa xuất: dí kế toán xuất ngay</h4><p class="note" style="margin:0 0 6px">Xếp theo hạn gần nhất. Đỏ là còn 1 ngày hoặc hết hạn hôm nay.</p><div style="overflow:auto"><table>${th(0)}<tbody>${treo.map((h) => row(h, 0)).join("")}</tbody></table></div>` : ""}
    ${tre.length ? `<h4 style="margin:12px 0 4px">Bill trễ hoặc chưa xuất</h4><div style="overflow:auto"><table>${th(1)}<tbody>${tre.map((h) => row(h, 1)).join("")}</tbody></table></div>` : ""}
-   <p class="note">Hạn tính từ ngày bán. Gửi kế toán rồi vẫn phải theo dõi, nhắc kế toán xuất cho kịp: kế toán xuất chậm vẫn tính trễ cho anh/chị. Bill nào có lý do chính đáng thì nhắn giám đốc qua Zalo để giải trình; giám đốc chấp nhận thì bill đó không bị trừ. Bill còn treo lúc chốt tháng vẫn bị trừ dù chưa quá ${H} ngày.</p></div>`;
+   <p class="note">Hạn tính từ ngày bán. Gửi kế toán rồi vẫn phải theo dõi, nhắc kế toán xuất cho kịp: kế toán xuất chậm vẫn tính trễ cho anh/chị. Bill nào có lý do chính đáng thì gõ giải trình ngay ở cột Giải trình rồi bấm Gửi (hoặc nhắn giám đốc qua Zalo); giám đốc chấp nhận thì bill đó không bị trừ. Bill còn treo lúc chốt tháng vẫn bị trừ dù chưa quá ${H} ngày.</p></div>`;
 }
 function dayCard(k, T) {
   const lm = LM?.thang?.[k]; if (!lm) return "";
@@ -337,7 +362,7 @@ async function open(payload, raw) {
     const app = await unseal(ub64(payload.appKey), await getJ("app.json"));
     document.open(); document.write(app); document.close(); return;
   }
-  ME = payload; setC(ME.cfg); if (ME.demo_lm) LM = ME.demo_lm; else await loadLive(); $("#login").classList.add("hide"); $("#me").classList.remove("hide"); renderMe();
+  ME = payload; setC(ME.cfg); if (ME.demo_lm) LM = ME.demo_lm; else await loadLive(); await loadMyGT(); $("#login").classList.add("hide"); $("#me").classList.remove("hide"); renderMe();
 }
 async function login(u, p) {
   const data = await getJ("data.json"), uh = await uhash(u), e = data.acc?.[uh] || (await getJ("demo.json").catch(() => ({}))).acc?.[uh];
@@ -496,7 +521,11 @@ function khachCard(k) {
    <details style="margin-top:10px"><summary><b>Xem danh sách ${st.rows.length} khách</b></summary>${khachTable(st, { sdt: SDT() })}</details><details style="margin-top:10px"><summary><b>Khách mua theo từng ngày</b></summary>${ngayTable(TD[k], { sdt: SDT() })}</details>${lauCard(TD, k)}</div>`;
 }
 $("#meKy").addEventListener("change", () => { TAB = "kpi"; renderMe(); });
-$("#meBody").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { TAB = b.dataset.tab; renderMe(); window.scrollTo(0, 0); } });
+$("#meBody").addEventListener("click", async (e) => {
+  const g = e.target.closest("[data-gts]"); if (g) { const hd = g.dataset.gts, ta = $(`textarea[data-gtf="${CSS.escape(hd)}"]`), ly = ta?.value.trim();
+    if (!ly) { ta?.focus(); return; } g.disabled = true; g.textContent = "Đang gửi…";
+    try { await sendGT(hd, ly); renderMe(); } catch (er) { g.disabled = false; g.textContent = "Gửi giải trình"; ta.insertAdjacentHTML("afterend", `<div class="err" style="margin-top:4px">${esc(er.message)}</div>`); } return; }
+  const b = e.target.closest("[data-tab]"); if (b) { TAB = b.dataset.tab; renderMe(); window.scrollTo(0, 0); } });
 $("#meOut").addEventListener("click", () => { sessionStorage.clear(); location.reload(); });
 $("#lgEye").addEventListener("click", () => { const p = $("#lgP"); p.type = p.type === "password" ? "text" : "password"; $("#lgEye").textContent = p.type === "password" ? "Hiện" : "Ẩn"; });
 $("#fLogin").addEventListener("submit", async (e) => {
