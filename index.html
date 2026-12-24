@@ -437,7 +437,8 @@ function luongTam(k) {
   const chot = (t.chot?.[k] || `${k}-${String(ld).padStart(2, "0")}T${t.chot_gio || "23:59"}`).replace("T", " ");
   const add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); }, dd = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
   const S = lmk.ngay ? Object.values(lmk.ngay).reduce((a, d) => a + (d.thuan || 0), 0) : rec.input?.S ?? null;
-  const T = rec.input?.T ?? ME.T ?? null, G = rec.input?.G ?? ME.G ?? null;
+  const T0 = rec.input?.T ?? ME.T ?? null, G = rec.input?.G ?? ME.G ?? null;
+  const cd = String(lmk.chot || ""), dPass = cd.startsWith(k) ? +cd.slice(8, 10) : 0, run = dPass && dPass < ld, T = T0 && run ? Math.round(T0 * dPass / ld) : T0; // tháng đang chạy: so với chỉ tiêu tới hôm nay
   let LC = rec.LC; if (LC == null) { const pk = Object.keys(so).filter((x) => x < k && so[x].LC != null).sort().pop(); LC = pk ? so[pk].LC : L0.LC0; }
   // hóa đơn
   let N = null, T1 = 0, T2 = 0; const V = lmk.vat;
@@ -458,14 +459,14 @@ function luongTam(k) {
   const ngoai = ng == null ? null : Math.max(0, ng - phep), ccT = ngoai == null ? null : ngoai <= 0 ? ccMax : ngoai < 1 ? Math.round(ccMax / 2) : 0, treT = tre == null ? null : tre * (t.tre_tien ?? 50000);
   // tính tiền (cách anh chốt 22/12)
   const ln = [], miss = [], put = (ten, tien, ly) => { if (tien == null) miss.push(ten); ln.push({ ten, tien, ly }); };
-  const dds = T ? Math.max(0, Math.min(100, S / T * 100)) : null, tru = t.luong_tru_diem ?? 0.5;
-  const LCn = L0.ten || "Lương tháng"; put(LCn, LC != null && S != null && T ? LC - Math.round(LC * (100 - dds) * tru / 100) : null, LC == null ? "chưa có số" : !T ? "chưa có chỉ tiêu tháng" : `Bán ${n2(S / T * 100)}% chỉ tiêu (${tr(S)}/${tr(T)})` + (dds < 100 ? `, giảm ${vnd(Math.round(LC * (100 - dds) * tru / 100))} (${n2(tru)}% mỗi điểm thiếu)` : ", nhận đủ"));
+  const dds = T ? Math.max(0, Math.min(100, S / T * 100)) : 100, tru = t.luong_tru_diem ?? 0.5, nhipTxt = run && T0 ? ` (tháng đang chạy ${dPass}/${ld} ngày: so với chỉ tiêu tới hôm nay ${tr(T)}, hết tháng so đủ ${tr(T0)})` : "";
+  const LCn = L0.ten || "Lương tháng"; put(LCn, LC != null && S != null ? LC - Math.round(LC * (100 - dds) * tru / 100) : null, LC == null ? "giám đốc chưa nhập" : !T ? "chưa có chỉ tiêu tháng nên tạm tính đủ" : `Bán ${n2(S / T * 100)}% chỉ tiêu (${tr(S)}/${tr(T)})` + (dds < 100 ? `, giảm ${vnd(Math.round(LC * (100 - dds) * tru / 100))} (${n2(tru)}% mỗi điểm thiếu)` : ", nhận đủ") + nhipTxt);
   if (S != null) { const goc = hh(S), loai = Math.round(Math.min(O || 0, S) * C.giu / 100), h2 = hh(S - loai); put("Hoa hồng lũy tiến", h2, `Doanh số ${vnd(S)}` + (goc > h2 ? `; tạm giữ ${vnd(goc - h2)} vì còn ${vnd(O)} nợ quá hạn, thu được sẽ trả lại` : "")); } else put("Hoa hồng lũy tiến", null, "chưa có doanh số");
   const ht = T ? S / T : null, bd0 = C.pbd / 100, mo = ht == null ? null : bd0 >= 1 ? (ht >= 1 ? 1 : 0) : Math.max(0, Math.min(1, (ht - bd0) / (1 - bd0))), quy = mo == null ? null : C.pquy * mo;
   const tl = D ? P / D : D === 0 ? 1 : null, hsNo = tl == null ? null : (C.pbac.find(([a]) => tl * 100 >= a - 1e-9) || [0, 0])[1] / 100;
-  put("Thưởng thu nợ", quy == null || hsNo == null ? null : Math.round(quy * C.pno / 100 * hsNo), quy == null ? "chưa có chỉ tiêu tháng" : hsNo == null ? "chưa có số nợ đến hạn" : `Thu ${n2(tl * 100)}% nợ đến hạn (${vnd(P)}/${vnd(D)})`);
+  put("Thưởng thu nợ", quy == null || hsNo == null ? null : Math.round(quy * C.pno / 100 * hsNo), (hsNo == null ? "chưa có số nợ đến hạn" : `Đã thu ${vnd(P)} / nợ đến hạn ${vnd(D)} (${n2(tl * 100)}%)`) + (quy == null ? "; chưa có chỉ tiêu tháng nên chưa ra tiền thưởng" : ""));
   const hsK = kmNA ? 1 : K != null && G ? Math.min(1, K / G) : null;
-  put("Thưởng khách mới", quy == null || hsK == null ? null : Math.round(quy * (1 - C.pno / 100) * hsK), kmNA ? "khách mới bắt đầu tính từ 01/2027, tháng này được đủ" : hsK == null ? "chưa có số khách mới" : `${K}/${G} khách mới`);
+  put("Thưởng khách mới", quy == null || hsK == null ? null : Math.round(quy * (1 - C.pno / 100) * hsK), (kmNA ? "khách mới bắt đầu tính từ 01/2027, tháng này được đủ" : K == null ? "chưa có số khách mới" : `${K} khách mới` + (G ? ` / chỉ tiêu ${G}` : "; chưa có chỉ tiêu khách mới")) + (quy == null ? "; chưa có chỉ tiêu tháng nên chưa ra tiền thưởng" : ""));
   const hdG = C.pbao + C.pdung; put("Trách nhiệm hóa đơn", N == null ? null : !N ? 0 : C.phdc === "tru_bill" ? Math.max(0, hdG - C.phdt * (T1 + T2)) : Math.round(C.pbao * (N - T2) / N) + Math.round(C.pdung * (N - T1 - T2) / N), N == null ? "chưa có số hóa đơn" : `${N} bill, ${T1 + T2} bill trễ hoặc chưa xuất` + (C.phdc === "tru_bill" ? ` × ${vnd(C.phdt)}` : ""));
   put("Chuyên cần", ccT, ng == null ? "chưa có chấm công" : `Nghỉ ${n2(ng)} ngày, được ${phep} ngày phép`);
   if (tre) put(`Trừ đi trễ ${tre} lần × ${vnd(t.tre_tien ?? 50000)}`, -treT, "Trừ riêng vào tổng lương"); else if (tre == null) miss.push("Số lần đi trễ");
