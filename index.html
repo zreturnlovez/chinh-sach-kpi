@@ -410,6 +410,7 @@ function renderMe() {
     ${rec.phieu.lines.map((x) => `<div class="ln"><span>${esc(x.ten)}${x.ly ? `<small>${esc(x.ly)}</small>` : ""}</span><b${x.tien < 0 ? ' style="color:#b91c1c"' : ""}>${vnd(x.tien)}</b></div>`).join("")}
     <div class="ln" style="font-size:18px"><span><b>Tổng lương nhận</b><small>Chưa trừ BHXH, thuế TNCN nếu có</small></span><b>${vnd(rec.phieu.tong)}</b></div></div>` : "";
   if (!rec) { body.innerHTML = `<div class="card"><h2>Chưa có số liệu</h2><p class="note">Kế toán chưa nạp số tháng nào cho anh/chị.</p></div>`; return; }
+  let lt = ""; KPCT = ""; if (!phieu && !["duyet", "chi"].includes(m.so[k]?.st)) try { lt = luongTam(k); } catch (e) { console.error("LUONG", e); }
   const w = C.w, i = { ...rec.input }; if (i.T == null) i.T = m.T; if (i.G == null) i.G = m.G;
   if (!["duyet", "chi"].includes(rec.st) && String(rec.nguon || "").startsWith("KiotViet") && i.K != null) i.K = Math.max(0, i.K - kThieu(k));
   i.KD = kdOf(k);
@@ -418,12 +419,12 @@ function renderMe() {
   let r = null, err = ""; if (!miss.length) try { r = calc(i); } catch (e) { err = e.message; }
   const hh0 = ok(i.S) ? hh(i.S) : null, kv = m.kv[k];
   const fact = (l, has, f) => `<div class="fact ${has ? "" : "miss"}"><span>${l}</span><b>${has ? f() : "Kế toán chưa nhập"}</b></div>`;
-  let h = `<div class="facts">${fact("Doanh số thuần", ok(i.S), () => vnd(i.S))}${fact("Chỉ tiêu tháng", ok(i.T), () => vnd(i.T))}${kmNA ? `<div class="fact"><span>Khách mới</span><b style="font-size:15px">Tính từ 01/2027</b></div>` : fact("Khách mới", ok(i.K), () => i.K + (i.G ? " / " + i.G + " khách" : ""))}${fact("Bill phải xuất", ok(i.N), () => i.N + " bill")}${fact("Bill trễ 1 ngày / lâu hơn", ok(i.T1) && ok(i.T2), () => i.T1 + " / " + i.T2)}${fact("Đã thu / nợ đến hạn", ok(i.D) && ok(i.P), () => tr(i.P) + " / " + tr(i.D))}</div>
+  let h = `${KPCT ? "" : `<div class="facts">${fact("Doanh số thuần", ok(i.S), () => vnd(i.S))}${fact("Chỉ tiêu tháng", ok(i.T), () => vnd(i.T))}${kmNA ? `<div class="fact"><span>Khách mới</span><b style="font-size:15px">Tính từ 01/2027</b></div>` : fact("Khách mới", ok(i.K), () => i.K + (i.G ? " / " + i.G + " khách" : ""))}${fact("Bill phải xuất", ok(i.N), () => i.N + " bill")}${fact("Bill trễ 1 ngày / lâu hơn", ok(i.T1) && ok(i.T2), () => i.T1 + " / " + i.T2)}${fact("Đã thu / nợ đến hạn", ok(i.D) && ok(i.P), () => tr(i.P) + " / " + tr(i.D))}</div>`}
    ${dayCard(k, i.T)}${dataCard(k)}${hdCard(k)}
    <div class="note">Nguồn: ${esc(rec.nguon || "")}${rec.cap_nhat ? " · cập nhật " + esc(rec.cap_nhat) : ""} · ${ST[r ? (rec.st === "thieu" ? "cho" : rec.st) : "thieu"] || ""}</div>`;
   const kvCard = kv ? `<div class="card"><h3>Công nợ khách của anh/chị trên KiotViet</h3><div class="ln"><span>Dư nợ hiện tại${kv.ngay_no ? " (" + esc(kv.ngay_no) + ")" : ""}</span><b>${vnd(kv.no)}</b></div><div class="ln"><span>Số khách còn nợ</span><b>${kv.so_kh_no}</b></div><div class="ln"><span>Nợ quá 30 ngày</span><b>${vnd(kv.no_qua_30_ngay)}</b></div></div>` : "";
   if (!r) {
-    h += `<div class="mgrid"><div class="hero"><div><div class="lb">Hoa hồng lũy tiến tạm tính (chưa áp điểm KPI)</div><div class="num">${vnd(hh0)}</div><div class="sub">${err ? esc(err) : "Còn chờ kế toán nhập: " + miss.map((x) => NAME[x]).join(", ") + ". Đủ số mới tính được điểm KPI, trách nhiệm và thưởng."}</div></div></div>${kvCard}</div>`;
+    h += `<div class="mgrid"><div class="hero"><div><div class="lb">Hoa hồng lũy tiến tạm tính (chưa áp điểm KPI)</div><div class="num">${vnd(hh0)}</div><div class="sub">${err ? esc(err) : (KPCT ? "Xem % KPI ở trên. Tiền từng khoản xem ở tab Xem bảng lương." : "Còn chờ kế toán nhập: " + miss.map((x) => NAME[x]).join(", ") + ". Đủ số mới tính được điểm KPI, trách nhiệm và thưởng.")}</div></div></div>${kvCard}</div>`;
   } else {
     const parts = [["Hoa hồng", r.hoa_hong, "#f59e0b"], ["Trách nhiệm", r.trach_nhiem, "#ea580c"], ["Thưởng KPI", r.thuong, "#ffffff"]];
     h += `<div class="mgrid"><div style="display:grid;gap:14px"><div class="hero"><div><div class="lb">Hoa hồng, trách nhiệm và thưởng tháng ${k.slice(5)}</div><div class="num">${vnd(r.tong)}</div><div class="sub">Xếp loại <b style="color:#fff">${r.xl}</b> · chưa gồm lương và chuyên cần</div></div>${ring(r.diem)}
@@ -443,12 +444,12 @@ function renderMe() {
   }
   h += khachCard(k);
   h += `<details class="card"><summary><b>Cách tính KPI</b></summary><ul><li>Hoa hồng lũy tiến từng phần: ${C.bps.map((b) => (b / 100).toLocaleString("vi-VN") + "%").join(" → ")} theo các mốc ${C.moc.map((x) => tr(x)).join(", ")}.</li><li>Điểm KPI 100: hóa đơn ${w.hoa_don} (trễ 1 ngày trừ ${C.tre1}, trễ lâu trừ ${C.tre2} mỗi bill), thu nợ ${w.thu_no} (thiếu mỗi 1% trừ ${n2(w.thu_no / (100 - C.no_san))}), khách mới ${w.khach_moi} (khách mới = tạo hồ sơ và mua lần đầu trong cùng tháng, tính từ 01/2027).</li><li>Hoa hồng nhận = theo bảng × (${C.hh_san}% + ${100 - C.hh_san}% × điểm). Trách nhiệm ${vnd(C.trach_nhiem)} × điểm. Thưởng = quỹ ${vnd(C.quy)} mở theo % chỉ tiêu × điểm.</li></ul></details>`;
-  let lt = ""; if (!phieu && !["duyet", "chi"].includes(m.so[k]?.st)) try { lt = luongTam(k); } catch (e) { console.error("LUONG", e); }
   const tabs = `<div class="mtabs"><button type="button" data-tab="kpi" class="${TAB === "kpi" ? "on" : ""}">KPI và doanh số</button><button type="button" data-tab="luong" class="${TAB === "luong" ? "on" : ""}">🔒 Xem bảng lương</button></div>`;
   const nhap = m.demo ? '<div class="card" style="background:#fff7e6;border:2px dashed #f59e0b;color:#7a4a00"><b>BẢN NHÁP</b>: số giả định để thử cách tính (chỉ tiêu 550 triệu, làm đủ mọi việc; các mức khác xem trong tab bảng lương). Không phải số thật của ai.</div>' : "";
-  body.innerHTML = nhap + tabs + (TAB === "luong" ? ((phieu || lt) || '<div class="card"><p class="note">Tháng này chưa có bảng lương.</p></div>') + '<p class="note" style="text-align:center">Xem xong bấm "KPI và doanh số" để ẩn bảng lương.</p>' : h);
+  body.innerHTML = nhap + tabs + (TAB === "luong" ? ((phieu || lt) || '<div class="card"><p class="note">Tháng này chưa có bảng lương.</p></div>') + '<p class="note" style="text-align:center">Xem xong bấm "KPI và doanh số" để ẩn bảng lương.</p>' : KPCT + h);
 }
 // Bảng lương tạm tính của chính sale, tự đổi mỗi lần nạp số (chỉ xem; lương chính thức là phiếu lương sau khi giám đốc duyệt)
+let KPCT = "";
 function luongTam(k) {
   const t = ME.cfg?.THANG || {}, L0 = ME.luong || {}, so = ME.so || {}, rec = so[k] || {}, lmk = LM?.thang?.[k] || {}, ld = daysOf(k);
   const chot = (t.chot?.[k] || `${k}-${String(ld).padStart(2, "0")}T${t.chot_gio || "23:59"}`).replace("T", " ");
@@ -491,6 +492,18 @@ function luongTam(k) {
   if (tre) put(`Trừ đi trễ ${tre} lần × ${vnd(t.tre_tien ?? 50000)}`, -treT, "Trừ riêng vào tổng lương"); else if (tre == null) miss.push("Số lần đi trễ");
   put("Thâm niên", tnv, "");
   const tong = ln.reduce((a, x) => a + (x.tien || 0), 0), luc = [lmk.chot, lmk.vat?.chot, lmk.thu_no?.chot, cc0?.chot].filter(Boolean).sort().pop();
+  // % KPI tự tính của chính sale (không có số tiền lương), hiện ở tab KPI
+  { const A = (x) => `<span class="src auto">${x}</span>`, Y = (x) => `<span class="src tay">${x}</span>`, H = (x) => `<span class="src thieu">${x}</span>`;
+    const bar = (p) => p == null ? '<b class="note">—</b>' : `<div style="display:flex;align-items:center;gap:8px;justify-content:flex-end"><div style="width:60px;height:8px;border-radius:9px;background:#e5e7eb;overflow:hidden"><div style="width:${Math.max(0, Math.min(100, p * 100))}%;height:100%;background:${p >= 1 ? "var(--blue)" : p >= 0.8 ? "#f59e0b" : "#dc2626"}"></div></div><b style="color:${p >= 1 ? "var(--blue)" : p >= 0.8 ? "#b45309" : "#b42318"}">${n2(p * 100)}%</b></div>`;
+    const rows = [["Doanh số so chỉ tiêu", S == null ? "chưa có doanh số" : `${vnd(S)} / ${T ? vnd(T) + (run ? ` (chỉ tiêu tới ngày ${dPass}/${ld})` : "") : "chưa có chỉ tiêu"}`, S != null && T ? S / T : null, (lmk.ngay ? A("Doanh số: tự động KiotViet") : Y("Doanh số: số đã lưu")) + " " + (T0 ? Y("Chỉ tiêu: giám đốc đặt") : H("Chỉ tiêu: chưa có"))],
+      ["Hóa đơn xuất đúng hạn", N == null ? "chưa có số hóa đơn" : `${N - T1 - T2} / ${N} bill đúng hạn (${T1 + T2} bill trễ hoặc chưa xuất)`, N == null ? null : N ? (N - T1 - T2) / N : 1, N == null ? H("Chưa có số") : A("Tự động app hóa đơn")],
+      ["Thu nợ đến hạn", D == null ? "chưa có số nợ đến hạn" : `Đã thu ${vnd(P)} / đến hạn ${vnd(D)}`, tl, D == null ? H("Chưa có hạn nợ khách") : rec.input?.D != null ? Y("Giám đốc nhập") : A("Tự động KiotViet, theo hạn từng khách")],
+      ["Khách mới", kmNA ? "bắt đầu tính từ 01/2027" : K == null ? "chưa có số" : `${K} / ${G ?? "?"} khách`, hsK, kmNA ? A("Chưa áp dụng, tính đủ") : (K == null ? H("Chưa có số") : A("Tự động KiotViet")) + " " + (G ? Y("Chỉ tiêu: giám đốc đặt") : H("Chỉ tiêu: chưa có"))]];
+    if (kd) rows.push(["Cập nhật data khách", kd.chua ? "chưa đọc được file data" : `${kd.du} / ${kd.tong} khách có đơn đã cập nhật đủ`, kd.chua ? 1 : kd.tong ? kd.du / kd.tong : 1, kd.chua ? H("Chưa đọc được file data") : A("Tự động từ file data khách")]);
+    rows.push(["Chuyên cần", ng == null ? "chưa có chấm công" : `Nghỉ ${n2(ng)} ngày (được ${phep} ngày phép)`, ccT == null ? null : ccMax ? ccT / ccMax : 1, ng == null ? H("Chưa có chấm công") : rec.cc != null ? Y("Giám đốc sửa") : A("Tự động chấm công KiotViet")]);
+    rows.push(["Đi trễ", tre == null ? "chưa có chấm công" : `${tre} lần`, null, tre == null ? H("Chưa có chấm công") : rec.tre != null ? Y("Giám đốc sửa") : A("Tự động chấm công KiotViet")]);
+    KPCT = `<div class="card"><h3>% KPI của bạn tháng ${k.slice(5)}/${k.slice(0, 4)}</h3><p class="note">Phần mềm tự tính từ số thật${luc ? `, số tới ${esc(fmtChot(luc))}` : ""}. Dưới 100% là phần đang bị trừ, cố gắng kéo lên.</p>
+     <div class="scroll"><table><thead><tr><th style="text-align:left">Phần KPI</th><th style="text-align:left">Số liệu</th><th>% đạt</th><th style="text-align:left">Lấy từ đâu</th></tr></thead><tbody>${rows.map(([a, b, p, g]) => `<tr><td style="text-align:left"><b>${a}</b></td><td style="text-align:left">${esc(b)}</td><td>${bar(p)}</td><td style="text-align:left">${g}</td></tr>`).join("")}</tbody></table></div></div>`; }
   return `<div class="card" style="border:2px solid var(--blue)"><h3>Bảng lương tạm tính tháng ${k.slice(5)}/${k.slice(0, 4)}</h3>
    <p class="note">Tự cập nhật mỗi ngày${luc ? `, số tính tới ${esc(fmtChot(luc))}` : ""}. Đây là số tạm tính để theo dõi, lương chính thức là phiếu lương sau khi giám đốc duyệt.</p>
    ${ln.map((x) => `<div class="ln"><span>${esc(x.ten)}${x.ly ? `<small>${esc(x.ly)}</small>` : ""}</span><b${x.tien < 0 ? ' style="color:#b91c1c"' : ""}>${x.tien == null ? '<span class="tg tg-xam">chưa có số</span>' : vnd(x.tien)}</b></div>`).join("")}
