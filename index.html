@@ -241,7 +241,7 @@ const cmp = (a, b) => { const x = a.n * b.d - b.n * a.d; return x > 0n ? 1 : x <
 const fmin = (a, b) => (cmp(a, b) <= 0 ? a : b), fmax = (a, b) => (cmp(a, b) >= 0 ? a : b);
 const vnd0 = (f) => Number((2n * f.n + f.d) / (2n * f.d)), toNum = (f) => Number(f.n) / Number(f.d);
 let C = null;
-const setC = (cfg) => { const t = cfg.THANG; C = { moc: cfg.moc, bps: t.ty_le_bps, w: t.trong_so, tre1: t.hd_tru_tre_1_ngay, tre2: t.hd_tru_tre_hon, no_san: t.no_san_pct, trach_nhiem: t.trach_nhiem, quy: t.quy_toi_da, mo_tu: t.bat_dau_pct, hh_san: t.hh_san_pct, giu: t.giu_no_pct ?? 100, xl: t.xep_loai, moi: t.cong_thuc !== "cu", pbd: t.pa_bat_dau_pct ?? 50, pquy: t.pa_quy ?? 1000000, pno: t.pa_thuong_no_pct ?? 60, pbao: t.pa_hd_bao ?? 200000, pdung: t.pa_hd_dung ?? 300000, phdc: t.pa_hd_cach ?? "tru_bill", phdt: t.pa_hd_tru ?? 20000, pbac: String(t.pa_no_bac || "70:30, 80:50, 90:80, 100:100").split(",").map((x) => x.split(":").map(Number)).sort((a, b) => b[0] - a[0]) }; };
+const setC = (cfg) => { const t = cfg.THANG; C = { moc: cfg.moc, bps: t.ty_le_bps, w: t.trong_so, tre1: t.hd_tru_tre_1_ngay, tre2: t.hd_tru_tre_hon, no_san: t.no_san_pct, trach_nhiem: t.trach_nhiem, quy: t.quy_toi_da, mo_tu: t.bat_dau_pct, hh_san: t.hh_san_pct, giu: t.giu_no_pct ?? 100, xl: t.xep_loai, moi: t.cong_thuc !== "cu", pbd: t.pa_bat_dau_pct ?? 50, pquy: t.pa_quy ?? 1000000, pno: t.pa_thuong_no_pct ?? 60, pdata: t.pa_data_pct ?? 20, dtu: t.data_tu || "2027-01", pbao: t.pa_hd_bao ?? 200000, pdung: t.pa_hd_dung ?? 300000, phdc: t.pa_hd_cach ?? "tru_bill", phdt: t.pa_hd_tru ?? 20000, pbac: String(t.pa_no_bac || "70:30, 80:50, 90:80, 100:100").split(",").map((x) => x.split(":").map(Number)).sort((a, b) => b[0] - a[0]) }; };
 const tiers = (x) => { const lo = [0, ...C.moc], hi = [...C.moc, Infinity]; return C.bps.map((r, i) => { const part = Math.max(0, Math.min(x, hi[i]) - lo[i]); return { tu: lo[i], den: hi[i], bps: r, phan: part, f: F(B(part) * B(r), 10000) }; }); };
 const hh = (x) => vnd0(tiers(x).reduce((s, t) => add(s, t.f), F(0)));
 const ok = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0;
@@ -265,11 +265,25 @@ function calc(d) {
   if (C.moi) { // cách anh chốt 22/12: sai việc nào chỉ mất tiền việc đó, không nhân điểm
     const ht = d.S / d.T, b0 = C.pbd / 100, mo = b0 >= 1 ? (ht >= 1 ? 1 : 0) : Math.max(0, Math.min(1, (ht - b0) / (1 - b0)));
     const tl = d.D ? d.P / d.D : 1, hsNo = ((C.pbac.find(([a]) => tl * 100 >= a - 1e-9) || [0, 0])[1]) / 100, hsK = Math.min(1, d.K / d.G);
-    const quyM = C.pquy * mo, tNo = Math.round(quyM * C.pno / 100 * hsNo), tK = Math.round(quyM * (1 - C.pno / 100) * hsK);
+    const quyM = C.pquy * mo, tNo = Math.round(quyM * C.pno / 100 * hsNo), { tK, tD } = chiaThuong(quyM, hsK, d.KD);
     const tn = !d.N ? 0 : C.phdc === "tru_bill" ? Math.max(0, C.pbao + C.pdung - C.phdt * (d.T1 + d.T2)) : Math.round(C.pbao * (d.N - d.T2) / d.N) + Math.round(C.pdung * (d.N - d.T1 - d.T2) / d.N);
-    return { moi: 1, diem, xl: C.xl.find(([m]) => diem >= m)[1], pHd: toNum(pHd), pNo: toNum(pNo), pK: toNum(pK), goc, loai, giu: goc - hhB, hhB, he: 1, hoa_hong: hhB, trach_nhiem: tn, quy: Math.round(quyM), tNo, tK, tl, thuong: tNo + tK, tong: hhB + tn + tNo + tK, bac: tiers(d.S).map((t) => ({ ...t, tien: vnd0(t.f) })) };
+    return { moi: 1, diem, xl: C.xl.find(([m]) => diem >= m)[1], pHd: toNum(pHd), pNo: toNum(pNo), pK: toNum(pK), goc, loai, giu: goc - hhB, hhB, he: 1, hoa_hong: hhB, trach_nhiem: tn, quy: Math.round(quyM), tNo, tK, tD, tl, thuong: tNo + tK + tD, tong: hhB + tn + tNo + tK + tD, bac: tiers(d.S).map((t) => ({ ...t, tien: vnd0(t.f) })) };
   }
   return { diem, xl: C.xl.find(([m]) => diem >= m)[1], pHd: toNum(pHd), pNo: toNum(pNo), pK: toNum(pK), goc, loai, giu: goc - hhB, hhB, he: toNum(he), hoa_hong, trach_nhiem, quy: vnd0(quy), thuong, tong: hoa_hong + trach_nhiem + thuong, bac: tiers(d.S).map((t) => ({ ...t, tien: vnd0(t.f) })) };
+}
+// Phần thưởng ngoài thu nợ: tách ra khách mới và cập nhật data khách (từ tháng C.dtu)
+function chiaThuong(quy, hsK, kd) {
+  const pn = C.pno / 100, pd = kd ? Math.min(1 - pn, (kd.pct ?? C.pdata) / 100) : 0, dG = Math.round(quy * pd), hsD = kd?.tong ? Math.min(1, kd.du / kd.tong) : 1;
+  return { tK: pd ? Math.round((Math.round(quy * (1 - pn)) - dG) * hsK) : Math.round(quy * (1 - pn) * hsK), tD: Math.round(dG * hsD), dG };
+}
+function kdOf(k) { const r = ME.so?.[k]; if (r && ["duyet", "chi"].includes(r.st)) return r.KD || null; if (k < C.dtu || !(C.pdata > 0)) return null; return LM?.thang?.[k]?.data_kh || { chua: true, tong: 0, du: 0 }; }
+const kThieu = (k) => { const x = kdOf(k); return x && !x.chua ? Math.max(0, (x.km_tong || 0) - (x.km_du || 0)) : 0; };
+function dataCard(k) {
+  const x = LM?.thang?.[k]?.data_kh; if (!x) return ""; const na = k < C.dtu;
+  return `<div class="card"><div class="bar-h"><h3 style="margin:0">Cập nhật data khách tháng ${k.slice(5)}</h3>${x.link ? `<a class="note" href="${esc(x.link)}" target="_blank" rel="noopener">Mở file data →</a>` : ""}</div>
+   <div class="facts" style="margin:10px 0"><div class="fact"><span>Khách có đơn trong tháng</span><b>${x.tong}</b></div><div class="fact ${x.co < x.tong ? "bad" : ""}"><span>Đã có trên file data</span><b>${x.co}</b></div><div class="fact ${x.du < x.tong ? "warn" : ""}"><span>Đủ thông tin và có ghi chăm sóc</span><b>${x.du}</b></div>${na ? "" : `<div class="fact ${x.km_du < x.km_tong ? "bad" : ""}"><span>Khách mới đã nhập</span><b>${x.km_du} / ${x.km_tong}</b></div>`}</div>
+   ${x.thieu.length ? `<details><summary><b>${x.thieu.length} khách cần nhập hoặc bổ sung</b></summary><div style="overflow:auto"><table><thead><tr><th style="text-align:left">Khách</th><th style="text-align:left">Còn thiếu gì</th></tr></thead><tbody>${x.thieu.map((t) => `<tr><td style="text-align:left">${esc(t.ten)}${t.moi ? ' <span class="tg tg-cam">khách mới</span>' : ""}</td><td style="text-align:left">${esc(t.ly)}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
+   <p class="note">${na ? `Tháng này để làm quen, bắt đầu tính thưởng từ ${C.dtu.split("-").reverse().join("/")}. ` : ""}Khách có đơn trong tháng phải có trên file data, đủ SĐT, khu vực, nhãn Zalo, nguồn, trạng thái và có ghi chăm sóc trong tháng. Khách mới chưa nhập thì chưa được tính. Số đọc lại mỗi chiều.</p></div>`;
 }
 /* ===== Khóa dữ liệu ===== */
 const te = new TextEncoder(), td = new TextDecoder();
@@ -397,13 +411,15 @@ function renderMe() {
     <div class="ln" style="font-size:18px"><span><b>Tổng lương nhận</b><small>Chưa trừ BHXH, thuế TNCN nếu có</small></span><b>${vnd(rec.phieu.tong)}</b></div></div>` : "";
   if (!rec) { body.innerHTML = `<div class="card"><h2>Chưa có số liệu</h2><p class="note">Kế toán chưa nạp số tháng nào cho anh/chị.</p></div>`; return; }
   const w = C.w, i = { ...rec.input }; if (i.T == null) i.T = m.T; if (i.G == null) i.G = m.G;
+  if (!["duyet", "chi"].includes(rec.st) && String(rec.nguon || "").startsWith("KiotViet") && i.K != null) i.K = Math.max(0, i.K - kThieu(k));
+  i.KD = kdOf(k);
   const kmNA = k < "2027-01"; if (kmNA) { i.K = 1; i.G = 1; }
   const miss = Object.keys(NAME).filter((x) => !ok(i[x]));
   let r = null, err = ""; if (!miss.length) try { r = calc(i); } catch (e) { err = e.message; }
   const hh0 = ok(i.S) ? hh(i.S) : null, kv = m.kv[k];
   const fact = (l, has, f) => `<div class="fact ${has ? "" : "miss"}"><span>${l}</span><b>${has ? f() : "Kế toán chưa nhập"}</b></div>`;
   let h = `<div class="facts">${fact("Doanh số thuần", ok(i.S), () => vnd(i.S))}${fact("Chỉ tiêu tháng", ok(i.T), () => vnd(i.T))}${kmNA ? `<div class="fact"><span>Khách mới</span><b style="font-size:15px">Tính từ 01/2027</b></div>` : fact("Khách mới", ok(i.K), () => i.K + (i.G ? " / " + i.G + " khách" : ""))}${fact("Bill phải xuất", ok(i.N), () => i.N + " bill")}${fact("Bill trễ 1 ngày / lâu hơn", ok(i.T1) && ok(i.T2), () => i.T1 + " / " + i.T2)}${fact("Đã thu / nợ đến hạn", ok(i.D) && ok(i.P), () => tr(i.P) + " / " + tr(i.D))}</div>
-   ${dayCard(k, i.T)}${hdCard(k)}
+   ${dayCard(k, i.T)}${dataCard(k)}${hdCard(k)}
    <div class="note">Nguồn: ${esc(rec.nguon || "")}${rec.cap_nhat ? " · cập nhật " + esc(rec.cap_nhat) : ""} · ${ST[r ? (rec.st === "thieu" ? "cho" : rec.st) : "thieu"] || ""}</div>`;
   const kvCard = kv ? `<div class="card"><h3>Công nợ khách của anh/chị trên KiotViet</h3><div class="ln"><span>Dư nợ hiện tại${kv.ngay_no ? " (" + esc(kv.ngay_no) + ")" : ""}</span><b>${vnd(kv.no)}</b></div><div class="ln"><span>Số khách còn nợ</span><b>${kv.so_kh_no}</b></div><div class="ln"><span>Nợ quá 30 ngày</span><b>${vnd(kv.no_qua_30_ngay)}</b></div></div>` : "";
   if (!r) {
@@ -420,6 +436,7 @@ function renderMe() {
     if (i.D && i.P < i.D) a(`Thu đủ ${tr(i.D - i.P)} nợ còn lại`, { P: i.D });
     if (i.O) a(`Thu ${tr(i.O)} nợ quá hạn`, { O: 0 });
     if (!kmNA && i.K < i.G) a("Thêm 1 khách mới", { K: i.K + 1 });
+    if (i.KD?.tong && i.KD.du < i.KD.tong) a(`Cập nhật đủ ${i.KD.tong - i.KD.du} khách còn thiếu lên file data`, { KD: { ...i.KD, du: i.KD.tong } });
     if (i.T1 || i.T2) a("Không để bill nào trễ", { T1: 0, T2: 0 });
     if (ops.length) h += `<div class="card"><h3>Cách tăng thu nhập nhanh nhất</h3>` + ops.sort((x, y) => y[1] - x[1]).slice(0, 4).map(([l, v]) => `<div class="opp"><div>${l}</div><b>+${vnd(v)}</b></div>`).join("") + `</div>`;
     h += `<div class="card"><h3>Hoa hồng từng bậc</h3>` + r.bac.map((t) => { const cap = t.den === Infinity ? null : t.den - t.tu, wd = cap ? Math.min(100, t.phan / cap * 100) : (t.phan > 0 ? 100 : 0); return `<div class="tier"><div>${t.den === Infinity ? "Trên " + tr(t.tu) : tr(t.tu).replace(" triệu", "") + "–" + tr(t.den)}<br><small class="note">${(t.bps / 100).toLocaleString("vi-VN")}%</small></div><div class="k-bar" style="height:14px"><i style="width:${wd}%;background:var(--blue)"></i></div><div class="amt">${vnd(t.tien)}</div></div>`; }).join("") + `</div>` + kvCard + `</div></div>`;
@@ -453,7 +470,7 @@ function luongTam(k) {
       if (add(h.ngay, hn) > cut) continue; D += no; P += Math.max(0, no - Math.max(0, h.cuoi)); O += Math.max(0, h.cuoi); }
     P = Math.min(P, D); if (!co) D = P = null; }
   if (rec.input?.D != null) D = rec.input.D; if (rec.input?.P != null) P = rec.input.P; if (rec.input?.O != null) O = rec.input.O;
-  const kmNA = k < (t.km_tu && t.km_tu > "2027-01" ? t.km_tu : "2027-01"), K = rec.input?.K ?? (lmk.ngay && !lmk.khong_dung_khach_moi ? Object.values(lmk.ngay).reduce((a, d) => a + (d.khach_moi || 0), 0) : null);
+  const kmNA = k < (t.km_tu && t.km_tu > "2027-01" ? t.km_tu : "2027-01"), K = rec.input?.K ?? (lmk.ngay && !lmk.khong_dung_khach_moi ? Math.max(0, Object.values(lmk.ngay).reduce((a, d) => a + (d.khach_moi || 0), 0) - kThieu(k)) : null);
   // chuyên cần, đi trễ, thâm niên
   const cc0 = lmk.cham_cong, ng = rec.cc ?? cc0?.nghi ?? null, tre = rec.tre ?? cc0?.tre ?? null, ccMax = L0.CC ?? t.cc_tien ?? 500000, tnv = L0.TN ?? t.tn_tien ?? 500000, phep = t.cc_phep ?? 1;
   const ngoai = ng == null ? null : Math.max(0, ng - phep), ccT = ngoai == null ? null : ngoai <= 0 ? ccMax : ngoai < 1 ? Math.round(ccMax / 2) : 0, treT = tre == null ? null : tre * (t.tre_tien ?? 50000);
@@ -466,7 +483,9 @@ function luongTam(k) {
   const tl = D ? P / D : D === 0 ? 1 : null, hsNo = tl == null ? null : (C.pbac.find(([a]) => tl * 100 >= a - 1e-9) || [0, 0])[1] / 100;
   put("Thưởng thu nợ", quy == null || hsNo == null ? null : Math.round(quy * C.pno / 100 * hsNo), (hsNo == null ? "chưa có số nợ đến hạn" : `Đã thu ${vnd(P)} / nợ đến hạn ${vnd(D)} (${n2(tl * 100)}%)`) + (quy == null ? "; chưa có chỉ tiêu tháng nên chưa ra tiền thưởng" : ""));
   const hsK = kmNA ? 1 : K != null && G ? Math.min(1, K / G) : null;
-  put("Thưởng khách mới", quy == null || hsK == null ? null : Math.round(quy * (1 - C.pno / 100) * hsK), (kmNA ? "khách mới bắt đầu tính từ 01/2027, tháng này được đủ" : K == null ? "chưa có số khách mới" : `${K} khách mới` + (G ? ` / chỉ tiêu ${G}` : "; chưa có chỉ tiêu khách mới")) + (quy == null ? "; chưa có chỉ tiêu tháng nên chưa ra tiền thưởng" : ""));
+  const kd = kdOf(k), ct = quy == null ? null : chiaThuong(quy, hsK ?? 0, kd);
+  put("Thưởng khách mới", quy == null || hsK == null ? null : ct.tK, (kmNA ? "khách mới bắt đầu tính từ 01/2027, tháng này được đủ" : K == null ? "chưa có số khách mới" : `${K} khách mới` + (G ? ` / chỉ tiêu ${G}` : "; chưa có chỉ tiêu khách mới")) + (quy == null ? "; chưa có chỉ tiêu tháng nên chưa ra tiền thưởng" : ""));
+  if (kd) put("Thưởng cập nhật data khách", ct ? ct.tD : null, (kd.chua ? "chưa đọc được file data, tạm tính đủ" : `${kd.du}/${kd.tong} khách có đơn đã cập nhật đủ lên file data`) + (ct ? `, tối đa ${vnd(ct.dG)}` : "; chưa có chỉ tiêu tháng nên chưa ra tiền thưởng"));
   const hdG = C.pbao + C.pdung; put("Trách nhiệm hóa đơn", N == null ? null : !N ? 0 : C.phdc === "tru_bill" ? Math.max(0, hdG - C.phdt * (T1 + T2)) : Math.round(C.pbao * (N - T2) / N) + Math.round(C.pdung * (N - T1 - T2) / N), N == null ? "chưa có số hóa đơn" : `${N} bill, ${T1 + T2} bill trễ hoặc chưa xuất` + (C.phdc === "tru_bill" ? ` × ${vnd(C.phdt)}` : ""));
   put("Chuyên cần", ccT, ng == null ? "chưa có chấm công" : `Nghỉ ${n2(ng)} ngày, được ${phep} ngày phép`);
   if (tre) put(`Trừ đi trễ ${tre} lần × ${vnd(t.tre_tien ?? 50000)}`, -treT, "Trừ riêng vào tổng lương"); else if (tre == null) miss.push("Số lần đi trễ");

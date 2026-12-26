@@ -17,6 +17,11 @@ async function writeLive(keys, oldLive, tenMa = {}, months) {
       const ts = (x) => String(x || "").replace("T", " ").slice(0, 16), inner = f.vat || f.thu_no || f.cham_cong || f.cong_no_kh || f;
       const chot = [ts(inner.chot_so_luc), ts(inner.du_lieu_toi), ts(inner.dong_bo_luc)].sort().pop(); // giờ đọc mới nhất của tệp
       if (f.cong_no_kh && chot) f.cong_no_kh.chot_so_luc = chot;
+      if (f.data_khach) { // đối chiếu file data khách: GD thấy cả đội, sale chỉ thấy khách của mình
+        const mine = Object.entries(f.nv).find(([t]) => tenMa[t] === ma)?.[1];
+        if (ma === "GD") (cur.thang[f.ky] ||= {}).data_kh = { chot, nv: f.nv }; else if (mine) (cur.thang[f.ky] ||= {}).data_kh = { ...mine, chot };
+        continue;
+      }
       if (f.cong_no_kh) { if (ma === "GD") cur.no_kh = f.cong_no_kh; continue; } // công nợ từng khách: chỉ gói GD
       if (f.vat) { // hóa đơn VAT từ app hepony: chỉ gói GD
         if (ma === "GD") { const x = f.vat; (cur.thang[x.ky] ||= {}).vat = { chot, tam_tinh: !!x.thang_chua_ket_thuc,
