@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Lương kho, giao hàng, marketing</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<!-- Trang này KHÔNG chứa tên, lương hay số BHXH của ai. Dữ liệu chỉ nằm trong trình duyệt của giám đốc, đã khóa bằng mật khẩu. -->
+<!-- Trang này KHÔNG chứa tên, lương hay số BHXH của ai. Số liệu lưu ở nhánh luong-so, đã mã hóa, chỉ tài khoản giám đốc của cổng KPI mở được. -->
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f3f6fb,#08111f);--card:light-dark(#ffffff,#0f1d37);--ink:light-dark(#0b1b33,#e8eefb);--mute:light-dark(#5b6b82,#9fb0cc);
@@ -73,10 +73,9 @@ dialog::backdrop{background:rgba(5,15,35,.55)}
 </head>
 <body>
 <div id="login"><form class="card" id="fL" autocomplete="on">
- <h1>Lương các bộ phận</h1><p class="note" id="iL" style="margin:0"></p>
- <input name="username" value="luong-bo-phan" autocomplete="username" class="hide" aria-hidden="true" tabindex="-1" readonly>
+ <h1>Lương các bộ phận</h1><p class="note" style="margin:0">Đăng nhập bằng tài khoản giám đốc của cổng KPI.</p>
+ <label>Tên đăng nhập<input id="u" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
  <label>Mật khẩu<input id="p" type="password" autocomplete="current-password" required></label>
- <label id="p2W" class="hide">Gõ lại mật khẩu<input id="p2" type="password" autocomplete="new-password"></label>
  <button class="pri" id="bL">Mở bảng lương</button><div id="mL" class="err" role="status"></div>
  <a class="note" href="../">Về cổng KPI kinh doanh</a>
 </form></div>
@@ -94,37 +93,107 @@ const dec = (s) => { const t = String(s ?? "").trim().replace(",", "."); return 
 const show = (n) => n == null ? "" : Number(n).toLocaleString("vi-VN", { maximumFractionDigits: 2 });
 const toast = (t) => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2600); };
 
-/* ===== Khóa dữ liệu. Mật khẩu riêng của trang lương, không đọc tài khoản hay tệp nào của cổng KPI ===== */
-const te = new TextEncoder(), td = new TextDecoder(), STORE = "luong27_v1", SESS = "luong27_dk";
+/* ===== Khóa và nơi lưu =====
+   Đăng nhập bằng tài khoản giám đốc của cổng KPI (chỉ đọc ../data.json). Khóa lương LK suy ra từ khóa dữ liệu của giám đốc.
+   so.json (số lương) và luat.json (dữ liệu gốc + luật mới) nằm ở nhánh luong-so, mã hóa bằng LK. Mỗi máy giữ thêm một bản trong STORE. */
+const te = new TextEncoder(), td = new TextDecoder(), STORE = "luong27_v2", CU = "luong27_v1", CU_SESS = "luong27_dk", CU_XONG = "luong27_v1_xong", NHANH = "luong-so";
 const ub = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 const rnd = (n) => crypto.getRandomValues(new Uint8Array(n));
 const derive = async (pass, salt) => new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 600000 }, await crypto.subtle.importKey("raw", te.encode(pass), "PBKDF2", false, ["deriveBits"]), 256));
+const khoaLuong = async (dk) => new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info: te.encode("luong27") }, await crypto.subtle.importKey("raw", ub(dk), "HKDF", false, ["deriveBits"]), 256));
 const seal = async (raw, bytes) => { const i = rnd(12), k = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]); return { i: b64(i), c: b64(new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: i }, k, bytes))) }; };
 const unseal = async (raw, e) => new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub(e.i) }, await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]), ub(e.c)));
-let DK = null, S = null, PENDING = null, seq = Promise.resolve();
+const khoa = (o) => seal(LK, te.encode(JSON.stringify(o))), moKhoa = async (e) => JSON.parse(td.decode(await unseal(LK, e)));
+let LK = null, GH = {}, S = null, PENDING = null, seq = Promise.resolve();
+let GOC = null, SHA = null, BAN = false, TT = "", hen = 0, dangDay = false; // GOC: bản web lần đồng bộ gần nhất, BAN: máy này còn số chưa lên web
 const stored = () => JSON.parse(localStorage.getItem(STORE) || "null");
-function save() { const d = te.encode(JSON.stringify(S)); seq = seq.then(async () => { const o = stored(); o.d = await seal(DK, d); localStorage.setItem(STORE, JSON.stringify(o)); }).catch((e) => { console.error(e); toast("CHƯA LƯU ĐƯỢC, hãy tải bản dự phòng"); }); return seq; }
+const giu = () => { const [s, g, sha, ban] = [S, GOC, SHA, BAN].map((x) => x && typeof x === "object" ? JSON.parse(JSON.stringify(x)) : x); return seq = seq.then(async () => localStorage.setItem(STORE, JSON.stringify({ d: await khoa(s), g: g && await khoa(g), sha, ban }))).catch((e) => { console.error(e); toast("CHƯA LƯU ĐƯỢC trên máy này"); }); };
+const noi = (t) => { TT = t; const e = $("#tt"); if (e) e.textContent = t; };
+async function save(tuDong) { if (!tuDong) delete S.moi; BAN = true; await giu(); noi("Đang lưu lên web…"); clearTimeout(hen); hen = setTimeout(day, 1200); }
+const giong = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+async function goi(ten, opt = {}) {
+  const url = `https://api.github.com/repos/${GH.repo || "zreturnlovez/chinh-sach-kpi"}/contents/${ten}`, H = { Accept: "application/vnd.github+json", ...(GH.token ? { Authorization: "Bearer " + GH.token } : {}) };
+  if (opt.body) return fetch(url, { method: "PUT", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ ...opt.body, branch: NHANH }) });
+  let r = await fetch(`${url}?ref=${NHANH}`, { headers: H, cache: "no-store" }); if (r.status === 401) r = await fetch(`${url}?ref=${NHANH}`, { headers: { Accept: H.Accept }, cache: "no-store" });
+  if (r.status === 404) return null; if (!r.ok) throw new Error("Chưa đọc được số trên web (lỗi " + r.status + ")");
+  const j = await r.json(); return { sha: j.sha, o: await moKhoa(JSON.parse(td.decode(ub(j.content.replace(/\s/g, ""))))) };
+}
+// Gộp ba bên: b là bản chung lần trước, l là máy này, r là bản trên web. Chỗ nào chỉ một bên sửa thì lấy bên đó, cả hai cùng sửa một ô thì lấy máy này
+function tron(b, l, r, k) {
+  if (giong(l, b)) return r; if (giong(r, b) || giong(l, r)) return l;
+  if (k === "nv") { const m = (a) => Object.fromEntries((a || []).map((e) => [e.id, e])); return Object.values(tron(m(b), m(l), m(r))); }
+  if (k === "nhac" || k === "da") { const j = (a) => (a || []).map((x) => JSON.stringify(x)), B = j(b), L = j(l), R = j(r); return [...new Set([...L, ...R])].filter((x) => !B.includes(x) || (L.includes(x) && R.includes(x))).map((x) => JSON.parse(x)); }
+  const ob = (x) => x && typeof x === "object" && !Array.isArray(x); if (!ob(l) || !ob(r)) return l;
+  const o = {}; for (const f of new Set([...Object.keys(r), ...Object.keys(l)])) { const v = tron(b?.[f], l[f], r[f], f); if (v !== undefined) o[f] = v; } return o;
+}
+// Lấy số mới trên web về. Trả về false nếu đang mở hộp nhập (không đổi số giữa chừng)
+async function keo() {
+  const g = await goi("so.json"); if (!g) { SHA = null; return true; } if (g.sha === SHA) return true; if ($("#dlg").open) return false;
+  const R = clean(g.o); S = !S ? R : BAN ? clean(tron(GOC, S, R)) : R; GOC = JSON.parse(JSON.stringify(R)); SHA = g.sha; await giu(); if (!$("#app").classList.contains("hide")) render(); return true;
+}
+async function day() {
+  if (dangDay || !BAN || !S) return; if (!GH.token) return noi("Mới lưu trên máy này. Cổng KPI chưa có mã GitHub nên chưa lên web được."); dangDay = true;
+  try {
+    for (let i = 0; i < 4; i++) {
+      const s = JSON.parse(JSON.stringify(S)), r = await goi("so.json", { body: { message: "Lưu số lương", content: b64(te.encode(JSON.stringify(await khoa(s)))), ...(SHA ? { sha: SHA } : {}) } });
+      if (r.ok) { SHA = (await r.json()).content.sha; GOC = s; BAN = !giong(S, s); await giu(); if (BAN) continue; noi("Đã lưu lên web lúc " + new Date().toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" })); return; }
+      if (r.status !== 409 && r.status !== 422) throw new Error([401, 403, 404].includes(r.status) ? "mã GitHub ở cổng KPI đã hết hạn hoặc thiếu quyền" : "lỗi " + r.status);
+      if (!await keo()) break;
+    }
+    hen = setTimeout(day, 3000);
+  } catch (e) { console.error(e); noi("Số đã lưu trên máy này nhưng CHƯA lên web: " + (e instanceof TypeError ? "mất mạng" : e.message)); if (e instanceof TypeError) hen = setTimeout(day, 20000); } finally { dangDay = false; }
+}
+document.addEventListener("visibilitychange", () => { if (!S || !LK) return; if (document.hidden) { if (BAN) { clearTimeout(hen); day(); } } else if (BAN) day(); else keo().catch((e) => console.error(e)); });
 // Mở hai cửa sổ cùng lúc: cửa sổ này nhận số cửa sổ kia vừa lưu, để không ghi đè mất
 addEventListener("storage", async (ev) => {
-  if (ev.key !== STORE || !S) return;
-  if (!ev.newValue) return location.reload();
-  try { S = clean(JSON.parse(td.decode(await unseal(DK, JSON.parse(ev.newValue).d)))); } catch { sessionStorage.removeItem(SESS); return location.reload(); }
+  if (ev.key !== STORE || !S || !ev.newValue) return;
+  try { const o = JSON.parse(ev.newValue), moi = clean(await moKhoa(o.d)), doi = !giong(moi, S); S = moi; GOC = o.g && await moKhoa(o.g); SHA = o.sha; BAN = o.ban; if (!doi) return; } catch (e) { return console.error(e); }
   const mo = $("#dlg").open; if (mo) $("#dlg").close(); render(); toast(mo ? "Cửa sổ khác vừa lưu số mới, mời nhập lại" : "Đã cập nhật số từ cửa sổ khác");
 });
-const wrap = async (p) => { const s = rnd(16); return { s: b64(s), k: await seal(await derive(p, s), DK) }; };
-const okPass = (p, p2) => { if (p.length < 8) throw new Error("Mật khẩu cần ít nhất 8 ký tự"); if (p !== p2) throw new Error("Hai lần gõ mật khẩu chưa giống nhau"); };
-async function login(p, p2) {
-  const o = stored();
-  if (!o) { okPass(p, p2); DK = rnd(32); S = blank(); localStorage.setItem(STORE, JSON.stringify(await wrap(p))); await save(); }
-  else { try { DK = await unseal(await derive(p, ub(o.s)), o.k); } catch { throw new Error("Mật khẩu chưa đúng"); } S = clean(JSON.parse(td.decode(await unseal(DK, o.d)))); }
-  sessionStorage.setItem(SESS, b64(DK));
+const hex = (u) => [...new Uint8Array(u)].map((x) => x.toString(16).padStart(2, "0")).join(""), uhash = async (u) => hex(await crypto.subtle.digest("SHA-256", te.encode("kpi27|" + u.trim().toLowerCase()))).slice(0, 32);
+async function goiKpi(uh, raw) {
+  const r = await fetch("../data.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error("Chưa mở được cổng KPI, thử lại sau"); const e = (await r.json()).acc?.[uh], sai = "Sai tên đăng nhập hoặc mật khẩu"; if (!e) throw new Error(sai);
+  if (typeof raw === "string") raw = await derive(raw, ub(e.s)); let V; try { V = JSON.parse(td.decode(await unseal(raw, e))); } catch { throw new Error(sai); }
+  if (V.role !== "gd" || !V.dk?.GD) throw new Error("Bảng lương chỉ mở bằng tài khoản giám đốc"); return { V, raw };
+}
+async function login(u, p) { const uh = await uhash(u), { V, raw } = await goiKpi(uh, p); await mo(V, p); sessionStorage.setItem("kpi27_u", uh); sessionStorage.setItem("kpi27_s", JSON.stringify({ k: b64(raw) })); }
+async function mo(V, pass) {
+  LK = await khoaLuong(V.dk.GD); GH = V.gh || {}; S = GOC = SHA = null; BAN = false;
+  const o = stored(); if (o) try { S = clean(await moKhoa(o.d)); GOC = o.g && await moKhoa(o.g); SHA = o.sha; BAN = o.ban; } catch (e) { console.error(e); S = null; }
+  let luat = null; try { await keo(); luat = await goi("luat.json"); } catch (e) { if (!S) throw e; console.error(e); TT = "Chưa nối được web, đang dùng số lưu trên máy này"; return; }
+  let doi = false; if (!S) { S = luat ? clean(luat.o.goc) : blank(); S.moi = true; doi = true; }
+  if (await moCu(pass)) doi = true; if (luat && apBan(luat.o.ban)) doi = true;
+  if (doi) await save(true); else if (BAN) hen = setTimeout(day, 500); else TT = "Số trên web, máy nào mở cũng thấy";
+}
+// Số anh nhập trước khi có bản web, khóa bằng mật khẩu riêng ngày trước. Bản cũ không bao giờ bị xóa
+const conCu = () => localStorage.getItem(CU) && !localStorage.getItem(CU_XONG);
+async function moCu(pass) {
+  if (!conCu()) return false; const o = JSON.parse(localStorage.getItem(CU)), ks = sessionStorage.getItem(CU_SESS); let O = null;
+  for (const lay of [async () => ks && ub(ks), async () => pass && await unseal(await derive(pass, ub(o.s)), o.k)]) try { const k = await lay(); if (k) { O = clean(JSON.parse(td.decode(await unseal(k, o.d)))); break; } } catch {}
+  if (!O) return false; const cu = S; S = cu.moi ? dien(O, cu) : dien(cu, O); if (cu.moi) S.moi = true; localStorage.setItem(CU_XONG, "1"); return true;
+}
+// Giữ nguyên bản chính, chỉ thêm người, tháng và ô mà bản chính còn trống
+function dien(c, p) {
+  const o = clean(c), them = (a, b) => { for (const [k, v] of Object.entries(b || {})) if (a[k] == null) a[k] = v; else if (typeof a[k] === "object" && !Array.isArray(a[k]) && typeof v === "object") them(a[k], v); };
+  for (const e of p.nv) { const x = o.nv.find((y) => y.id === e.id || (e.ma && y.ma === e.ma)); if (!x) { o.nv.push(e); continue; } for (const [k, t] of Object.entries(e.th)) x.th[k] ? them(x.th[k], t) : x.th[k] = t; for (const f of ["muc", "bh"]) for (const [k, v] of Object.entries(e[f])) x[f][k] ??= v; }
+  for (const [k, v] of Object.entries(p.chot)) o.chot[k] ??= v; for (const [k, v] of Object.entries(p.chuan)) o.chuan[k] ??= v; for (const [b, k] of Object.entries(p.kpi)) { if (!o.kpi[b]) o.kpi[b] = k; else for (const [t, v] of Object.entries(k.tu || {})) (o.kpi[b].tu ||= {})[t] ??= v; }
+  if (!o.bh.san.length) o.bh.san = p.bh.san; return o;
+}
+// Luật mới Claude đưa lên: mỗi bản chỉ áp một lần, sau đó anh sửa gì thì giữ theo anh
+const docBan = (d) => ({ U: (Array.isArray(d.capNhat) ? d.capNhat : []).filter((u) => KY.test(u.ky)).map((u) => ({ e: S.nv.find((e) => u.ma && e.ma === u.ma), ky: u.ky, m: mucSach(u.muc || {}), ghi: u.ghi === undefined ? null : T(u.ghi, 400) })).filter((u) => u.e), K: (Array.isArray(d.capNhatKpi) ? d.capNhatKpi : []).filter((u) => KY.test(u.ky) && BP[u.bp]).map((u) => ({ bp: u.bp, ky: u.ky, k: kpiSach(u) })) });
+const chayBan = ({ U, K }) => { for (const u of U) { u.e.muc[u.ky] = u.m; if (u.ghi != null) u.e.ghi = u.ghi; } for (const u of K) { S.kpi[u.bp] ||= { quy: 0, cach: "ty_le", tc: [] }; (S.kpi[u.bp].tu ||= {})[u.ky] = u.k; } };
+let MOI = "";
+function apBan(L) {
+  let n = 0; for (const d of L || []) { if (S.da.includes(d.id)) continue; const x = docBan(d); // đã nạp bằng tệp trước đó thì chỉ đánh dấu
+    if (!(x.K.length && x.K.every((u) => { const c = S.kpi[u.bp]?.tu?.[u.ky]; return c && c.cach === u.k.cach && c.tc.length === u.k.tc.length && c.quy >= u.k.quy; }))) { chayBan(x); MOI += (MOI ? "; " : "") + T(d.ten, 200); } S.da.push(T(d.id, 40)); n++; }
+  return n > 0;
 }
 
 /* ===== Dữ liệu ===== */
 const BP = { quanly: { ten: "Quản lý kho", nhom: "Kho" }, thukho: { ten: "Thủ kho", nhom: "Kho" }, kho: { ten: "Nhân viên kho", nhom: "Kho" }, giao: { ten: "Nhân viên giao hàng", nhom: "Giao hàng" }, mkt: { ten: "Nhân viên marketing", nhom: "Marketing" } };
 const STEPS = [[95, 100], [90, 90], [80, 80], [70, 50]];
-const blank = () => ({ v: 1, nv: [], kpi: {}, chuan: {}, chot: {}, luat: { tre: 50000, phep: { quanly: 1, thukho: 0, kho: 0, giao: 0, mkt: 1 } }, bh: { nld: 10.5, cty: 21.5, san: [] } });
+const blank = () => ({ v: 1, nv: [], kpi: {}, chuan: {}, chot: {}, luat: { tre: 50000, phep: { quanly: 1, thukho: 0, kho: 0, giao: 0, mkt: 1 } }, bh: { nld: 10.5, cty: 21.5, san: [] }, da: [] });
 const KY = /^20\d\d-(0[1-9]|1[0-2])$/, N = (x) => typeof x === "number" && isFinite(x) && x >= 0 ? x : null, T = (x, n = 120) => String(x ?? "").slice(0, n);
 const TH = ["nghi", "tl", "cong", "kpi", "kpit", "them", "tre", "ung", "khac", "giu", "ck"], CH = ["luong", "cc", "pc", "kpi", "them", "tong", "tre", "bhn", "sau", "ung", "khac", "giu", "ck", "con", "bhc"];
 function clean(d) { // nạp từ link, tệp hay trình duyệt đều lọc về đúng kiểu
@@ -138,6 +207,7 @@ function clean(d) { // nạp từ link, tệp hay trình duyệt đều lọc v�
   for (const [k, c] of Object.entries(d.chot || {})) if (KY.test(k)) o.chot[k] = { nguon: T(c.nguon, 200), khoa: !!c.khoa, r: (c.r || []).slice(0, 500).filter((x) => BP[x.bp]).map((x) => ({ id: T(x.id, 40), ten: T(x.ten), ma: T(x.ma, 30), bp: x.bp, cong: N(x.cong), ghi: T(x.ghi, 400), ...(x.kct ? { kct: T(x.kct, 1500) } : {}), ...Object.fromEntries(CH.map((f) => [f, typeof x[f] === "number" && isFinite(x[f]) ? x[f] : 0])) })) };
   o.luat.tre = N(d.luat?.tre) ?? o.luat.tre; for (const b of Object.keys(BP)) o.luat.phep[b] = N(d.luat?.phep?.[b]) ?? o.luat.phep[b];
   o.bh = { nld: N(d.bh?.nld) ?? 10.5, cty: N(d.bh?.cty) ?? 21.5, san: (d.bh?.san || []).filter((x) => KY.test(x.tu) && N(x.muc)).map((x) => ({ tu: x.tu, muc: x.muc, can: T(x.can, 120) })).sort((a, b) => a.tu < b.tu ? -1 : 1) };
+  o.da = (Array.isArray(d.da) ? d.da : []).slice(0, 200).map((x) => T(x, 40)); if (d.moi === true) o.moi = true;
   return o;
 }
 const maTc = (x) => T(x, 20).replace(/[^\w-]/g, "");
@@ -200,7 +270,7 @@ let KYX = now(); const kyT = (k) => `${k.slice(5)}/${k.slice(0, 4)}`;
 const page = () => { const h = location.hash.slice(1); return h in PAGES ? h : "tong-hop"; };
 const PAGES = { "tong-hop": () => tongHop(), "kho": () => boPhan("Lương bộ phận kho", ["quanly", "thukho", "kho"]), quanly: () => boPhan("Lương quản lý kho", ["quanly"]), thukho: () => boPhan("Lương thủ kho", ["thukho"]), "nv-kho": () => boPhan("Lương nhân viên kho", ["kho"]), giao: () => boPhan("Lương nhân viên giao hàng", ["giao"]), mkt: () => boPhan("Lương nhân viên marketing", ["mkt"]), bhxh: () => bhxh(), "nhan-vien": () => nhanVien(), "du-phong": () => duPhong() };
 function kySel() { const L = new Set([...Object.keys(S.chot), KYX]); let [y, m] = now().split("-").map(Number); for (let i = -1; i <= 3; i++) { const d = new Date(y, m - 1 + i, 1); L.add(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")); } return `<select id="ky" aria-label="Tháng">${[...L].sort().reverse().map((k) => `<option value="${k}"${k === KYX ? " selected" : ""}>Tháng ${kyT(k)}</option>`).join("")}</select>`; }
-const top = (t, btn = "", ky = true) => `<div class="top"><h1>${t}</h1><div class="row">${ky ? kySel() : ""}${btn}</div></div>`;
+const top = (t, btn = "", ky = true) => `<div class="top"><div><h1>${t}</h1><div id="tt" class="note" role="status">${esc(TT)}</div></div><div class="row">${ky ? kySel() : ""}${btn}</div></div>`;
 const bAdd = '<button class="pri" data-a="them">Thêm nhân viên</button>';
 const lockNote = () => { const c = S.chot[KYX]; return c ? `<div class="warn">Tháng ${kyT(KYX)} đã khóa số${c.nguon ? ": " + esc(c.nguon) : ""}. ${c.khoa ? "Số chỉ để xem." : '<button class="sm" data-a="moKhoa">Mở khóa để sửa</button>'}</div>` : ""; };
 function table(L) {
@@ -217,7 +287,7 @@ const stat = (l, v, s = "") => `<div><span>${l}</span><b>${v}</b>${s ? `<small>$
 const stats = (L) => `<div class="stats">${stat("Số nhân viên", L.length)}${stat("Tổng thu nhập", vnd(add(L, "tong")))}${stat("Còn phải chi", vnd(L.reduce((a, r) => a + Math.max(0, r.con), 0)), L.some((r) => r.con < 0) ? "Nhân viên nộp lại " + vnd(-L.reduce((a, r) => a + Math.min(0, r.con), 0)) : "")}${stat("Chi phí công ty", vnd(cost(L)), "Gồm BHXH công ty đóng")}</div>`;
 function tongHop() {
   const L = rows(KYX), G = ["Kho", "Giao hàng", "Marketing"], thieu = L.filter((r) => r.thieu.length).length;
-  return top("Tổng hợp lương", (L.length ? '<button data-a="baoCao">Tải báo cáo tháng</button>' : "") + (S.chot[KYX] || !L.length ? "" : '<button data-a="khoa">Khóa số tháng</button>') + bAdd) + lockNote() + (S.nv.length ? "" : '<div class="warn">Chưa có dữ liệu trên máy này. <button class="sm" data-a="nhap">Nạp từ tệp</button> hoặc bấm Thêm nhân viên.</div>') + (thieu ? `<div class="warn">${thieu} người còn thiếu số, đang tạm tính. Thiếu ngày nghỉ thì tạm tính đủ công và đủ chuyên cần, thiếu KPI thì chưa cộng thưởng.</div>` : "") + stats(L) +
+  return top("Tổng hợp lương", (L.length ? '<button data-a="baoCao">Tải báo cáo tháng</button>' : "") + (S.chot[KYX] || !L.length ? "" : '<button data-a="khoa">Khóa số tháng</button>') + bAdd) + lockNote() + (MOI ? `<div class="warn">Đã tự áp luật mới: ${esc(MOI)}. Số anh nhập giữ nguyên.</div>` : "") + (conCu() ? '<div class="warn">Máy này còn số anh nhập theo mật khẩu riêng trước đây. <button class="sm" data-a="soCu">Lấy số cũ vào</button></div>' : "") + (thieu ? `<div class="warn">${thieu} người còn thiếu số, đang tạm tính. Thiếu ngày nghỉ thì tạm tính đủ công và đủ chuyên cần, thiếu KPI thì chưa cộng thưởng.</div>` : "") + stats(L) +
     `<div class="card"><h2>Theo bộ phận</h2><div class="scroll"><table class="stack"><thead><tr><th>Bộ phận</th><th>Số người</th><th>Tổng thu nhập</th><th>Chi phí công ty</th><th>Còn chi</th></tr></thead><tbody>${G.map((g) => { const x = L.filter((r) => BP[r.bp].nhom === g); return `<tr><td><b>${g}</b></td><td data-l="Số người">${x.length}</td><td data-l="Tổng thu nhập">${vnd(add(x, "tong"))}</td><td data-l="Chi phí công ty">${vnd(cost(x))}</td><td data-l="Còn chi">${vnd(add(x, "con"))}</td></tr>`; }).join("")}</tbody></table></div></div><div class="card"><h2>Từng nhân viên</h2>${table(L)}</div><p class="note">Chưa gồm nhân viên kinh doanh (xem ở cổng KPI kinh doanh). Chưa tính thuế TNCN.</p>`;
 }
 function kpiCard(b) {
@@ -239,7 +309,7 @@ function bhxh() {
 function nhanVien() {
   return top("Nhân viên", bAdd, false) + `<div class="card"><div class="scroll"><table class="stack"><thead><tr><th>Nhân viên</th><th class="l">Bộ phận</th><th>Mức lương hiện tại</th><th>Tính lương từ</th><th></th></tr></thead><tbody>${S.nv.map((e) => { const m = eff(e.muc, "2099-12"); return `<tr><td><b>${esc(e.ten)}</b><small>${esc(e.ma)}</small>${e.nghi ? `<span class="tag r">Nghỉ từ ${kyT(e.nghi)}</span>` : ""}${e.ghi ? `<small>${esc(e.ghi)}</small>` : ""}</td><td class="l" data-l="Bộ phận">${esc(BP[e.bp].ten)}</td><td data-l="Mức lương">${vnd(m?.luong)}</td><td data-l="Tính lương từ">${kyT(e.vao)}</td><td data-l=""><button class="sm" data-a="nv" data-id="${esc(e.id)}">Sửa</button></td></tr>`; }).join("") || '<tr><td>Chưa có nhân viên.</td></tr>'}</tbody></table></div></div>`;
 }
-const duPhong = () => top("Sao lưu dữ liệu", "", false) + `<div class="card"><p>Số liệu đang lưu trên trình duyệt của máy này, đã khóa bằng mật khẩu. Máy khác chưa thấy. Xóa dữ liệu trình duyệt sẽ mất số, nên tải một bản sau mỗi lần chốt lương.</p><div class="row"><button class="pri" data-a="xuat">Tải bản sao lưu</button><button data-a="nhap">Nạp từ bản sao lưu</button><button data-a="doiMk">Đổi mật khẩu</button></div><p class="note" style="margin-top:12px">Bản sao lưu có tên và lương đọc được. Cất ở nơi riêng, không gửi vào nhóm chung.</p></div>`;
+const duPhong = () => top("Sao lưu dữ liệu", "", false) + `<div class="card"><p>Số liệu tự lưu lên web sau mỗi lần nhập, đã mã hóa, chỉ tài khoản giám đốc mở được. Điện thoại và máy tính thấy cùng số. Không cần tải tệp nào.</p><div class="row"><button data-a="xuat">Tải bản sao lưu</button><button data-a="nhap">Nạp từ bản sao lưu</button></div><p class="note" style="margin-top:12px">Bản sao lưu có tên và lương đọc được. Cất ở nơi riêng, không gửi vào nhóm chung.</p></div>`;
 function render() {
   const p = page(), c = (bs) => active(KYX).filter((e) => bs.includes(e.bp)).length, a = (h, t, n, sub) => `<a href="#${h}" class="${sub ? "sub " : ""}${p === h ? "cur" : ""}"${p === h ? ' aria-current="page"' : ""}><span>${t}</span>${n == null ? "" : `<i>${n}</i>`}</a>`;
   $("#nav").innerHTML = `<div class="brand"><b>THÙY TUẤN AT</b><span>Lương các bộ phận</span></div><div class="grp">Trả lương</div>${a("tong-hop", "Tổng hợp")}${a("kho", "Kho", c(["quanly", "thukho", "kho"]))}${a("quanly", "Quản lý kho", c(["quanly"]), 1)}${a("thukho", "Thủ kho", c(["thukho"]), 1)}${a("nv-kho", "Nhân viên kho", c(["kho"]), 1)}${a("giao", "Giao hàng", c(["giao"]))}${a("mkt", "Marketing", c(["mkt"]))}<div class="grp">Hồ sơ</div>${a("bhxh", "Bảo hiểm xã hội")}${a("nhan-vien", "Nhân viên")}${a("du-phong", "Sao lưu dữ liệu")}<div class="out"><a href="../">Cổng KPI kinh doanh</a><a href="#" data-a="thoat">Đăng xuất</a></div>`;
@@ -303,19 +373,18 @@ const hoi = (t, m, ok, fn) => dlg(`<div class="hd"><h2>${t}</h2></div><p>${m}</p
 function nap(d) {
   const c = clean(d), go = async () => { S = c; await save(); toast("Đã nạp " + c.nv.length + " nhân viên"); }; if (!S.nv.length) return go().then(render);
   // Tệp có phần cập nhật: chỉ đổi mức lương và luật KPI được nêu, giữ nguyên mọi số đã nhập
-  const U = (Array.isArray(d.capNhat) ? d.capNhat : []).filter((u) => KY.test(u.ky)).map((u) => ({ e: S.nv.find((e) => u.ma && e.ma === u.ma), ky: u.ky, m: mucSach(u.muc || {}), ghi: u.ghi === undefined ? null : T(u.ghi, 400) })).filter((u) => u.e);
-  const K = (Array.isArray(d.capNhatKpi) ? d.capNhatKpi : []).filter((u) => KY.test(u.ky) && BP[u.bp]).map((u) => ({ bp: u.bp, ky: u.ky, k: kpiSach(u) }));
-  if (U.length || K.length) return hoi("Cập nhật theo luật mới?", [U.length ? `Đổi lương cứng, chuyên cần, KPI tối đa và phụ cấp của: ${esc(U.map((u) => `${u.e.ten} (từ ${kyT(u.ky)})`).join(", "))}.` : "", K.length ? `Đổi KPI bộ phận: ${esc(K.map((u) => `${BP[u.bp].ten.toLowerCase()} (từ ${kyT(u.ky)})`).join(", "))}.` : "", "Ngày nghỉ, tạm ứng, tháng đã khóa và số của người khác giữ nguyên."].filter(Boolean).join("<br>"), "Cập nhật", async () => { for (const u of U) { u.e.muc[u.ky] = u.m; if (u.ghi != null) u.e.ghi = u.ghi; } for (const u of K) { S.kpi[u.bp] ||= { quy: 0, cach: "ty_le", tc: [] }; (S.kpi[u.bp].tu ||= {})[u.ky] = u.k; } await save(); toast("Đã cập nhật"); });
+  const { U, K } = docBan(d);
+  if (U.length || K.length) return hoi("Cập nhật theo luật mới?", [U.length ? `Đổi lương cứng, chuyên cần, KPI tối đa và phụ cấp của: ${esc(U.map((u) => `${u.e.ten} (từ ${kyT(u.ky)})`).join(", "))}.` : "", K.length ? `Đổi KPI bộ phận: ${esc(K.map((u) => `${BP[u.bp].ten.toLowerCase()} (từ ${kyT(u.ky)})`).join(", "))}.` : "", "Ngày nghỉ, tạm ứng, tháng đã khóa và số của người khác giữ nguyên."].filter(Boolean).join("<br>"), "Cập nhật", async () => { chayBan({ U, K }); await save(); toast("Đã cập nhật"); });
   hoi("Thay dữ liệu đang có?", `Máy này đang có ${S.nv.length} nhân viên. Nạp bản mới (${c.nv.length} nhân viên) sẽ thay toàn bộ số đã nhập.`, "Thay toàn bộ", go);
 }
 const ACT = {
   them: () => suaNV(), nv: (i) => suaNV(i), sua: suaLuong, bh: suaBH, kpi: suaKPI, luat: suaLuat, nhac: ghiNhac, xoaNhac, dong: () => D.close(), xoaPc: (_, b) => { b.closest(".pc").remove(); D.oninput?.(); }, themPc: () => { $("#pcs", D).insertAdjacentHTML("beforeend", pcRow()); $$("[data-pt]", D).pop().focus(); },
   khoa: () => { const L = rows(KYX), t = L.filter((r) => r.thieu.length); hoi(`Khóa số tháng ${kyT(KYX)}?`, `${t.length ? `<b class="err">${t.length} người còn thiếu số: ${esc(t.map((r) => r.ten).join(", "))}.</b> ` : ""}Khóa rồi thì sửa mức lương sau này không làm đổi tháng này. Mở khóa lại được.`, "Khóa số", async () => { S.chot[KYX] = { nguon: "", khoa: false, r: L.map(({ thieu, muc, ccM, nhac, ...r }) => r) }; await save(); toast("Đã khóa số"); }); },
   moKhoa: () => hoi(`Mở khóa tháng ${kyT(KYX)}?`, "Số tháng này sẽ tính lại theo mức lương hiện đang áp dụng.", "Mở khóa", async () => { delete S.chot[KYX]; await save(); }),
-  doiMk: () => dlg(`<div class="hd"><h2>Đổi mật khẩu bảng lương</h2></div><div class="f"><label>Mật khẩu mới<input type="password" name="m1" autocomplete="new-password"></label><label>Gõ lại<input type="password" name="m2" autocomplete="new-password"></label></div>${btns("Đổi mật khẩu")}`, async () => { okPass(V("m1"), V("m2")); await seq; localStorage.setItem(STORE, JSON.stringify({ ...stored(), ...await wrap(V("m1")) })); toast("Đã đổi mật khẩu"); }),
+  soCu: () => dlg(`<div class="hd"><h2>Lấy số cũ vào</h2></div><p>Nhập mật khẩu riêng của bảng lương mà anh đặt trước đây trên máy này. Số cũ được thêm vào, không xóa số đang có.</p><div class="f"><label>Mật khẩu cũ<input type="password" name="mk" autocomplete="off"></label></div>${btns("Lấy số cũ")}`, async () => { if (!await moCu(V("mk"))) throw new Error("Mật khẩu cũ chưa đúng"); const g = await goi("luat.json").catch(() => null); if (g) apBan(g.o.ban); await save(); toast("Đã lấy số cũ vào"); }),
   xuat: () => { taiTep(JSON.stringify(S), `luong-cac-bo-phan-${new Date().toLocaleDateString("sv-SE")}.json`, "application/json"); },
   baoCao: () => { taiTep(baoCao(KYX), `bao-cao-luong-bo-phan-${KYX}.csv`, "text/csv;charset=utf-8"); toast("Đã tải báo cáo tháng " + kyT(KYX)); },
-  nhap: () => $("#file").click(), thoat: () => seq.then(() => { sessionStorage.removeItem(SESS); history.replaceState(null, "", location.pathname); location.reload(); }),
+  nhap: () => $("#file").click(), thoat: () => seq.then(() => { sessionStorage.clear(); history.replaceState(null, "", location.pathname); location.reload(); }),
 };
 document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-a]"); if (!b) return; ev.preventDefault(); ACT[b.dataset.a]?.(b.dataset.id, b); });
 document.addEventListener("change", (ev) => { if (ev.target.id === "ky") { KYX = ev.target.value; render(); } });
@@ -327,10 +396,9 @@ addEventListener("hashchange", () => { if (location.hash.startsWith("#nap=")) { 
 function takeLink() { const h = location.hash; if (!h.startsWith("#nap=")) return; PENDING = h.slice(5); history.replaceState(null, "", location.pathname + "#tong-hop"); }
 async function usePending() { if (!PENDING) return; const x = PENDING; PENDING = null; try { const s = new Blob([ub(x.replace(/-/g, "+").replace(/_/g, "/"))]).stream().pipeThrough(new DecompressionStream("deflate-raw")); nap(JSON.parse(await new Response(s).text())); } catch (e) { console.error(e); toast("Link nạp dữ liệu bị thiếu, hãy mở lại link đầy đủ"); } }
 function start() { $("#login").classList.add("hide"); $("#app").classList.remove("hide"); render(); usePending(); }
-$("#fL").addEventListener("submit", async (ev) => { ev.preventDefault(); const b = $("#bL"); b.disabled = true; b.textContent = "Đang mở khóa…"; $("#mL").textContent = ""; try { await login($("#p").value, $("#p2").value); $("#p").value = $("#p2").value = ""; start(); } catch (e) { $("#mL").textContent = e.message; } b.disabled = false; b.textContent = "Mở bảng lương"; });
+$("#fL").addEventListener("submit", async (ev) => { ev.preventDefault(); const b = $("#bL"); b.disabled = true; b.textContent = "Đang mở khóa…"; $("#mL").textContent = ""; try { await login($("#u").value, $("#p").value); $("#p").value = ""; start(); } catch (e) { $("#mL").textContent = e.message; } b.disabled = false; b.textContent = "Mở bảng lương"; });
 takeLink();
-{ const moi = !stored(); $("#p2W").classList.toggle("hide", !moi); $("#p").autocomplete = moi ? "new-password" : "current-password"; $("#iL").textContent = moi ? "Lần đầu trên máy này: đặt một mật khẩu riêng cho bảng lương, ít nhất 8 ký tự. Quên mật khẩu thì không ai mở lại được số, chỉ nạp lại từ bản sao lưu." : "Nhập mật khẩu của bảng lương."; }
-(async () => { try { const k = sessionStorage.getItem(SESS), o = stored(); if (!k || !o) return; DK = ub(k); S = clean(JSON.parse(td.decode(await unseal(DK, o.d)))); start(); } catch { sessionStorage.removeItem(SESS); S = null; } })();
+(async () => { try { const k = JSON.parse(sessionStorage.getItem("kpi27_s") || "null"), uh = sessionStorage.getItem("kpi27_u"); if (!k || !uh) return; const b = $("#bL"); b.disabled = true; b.textContent = "Đang mở…"; try { const { V } = await goiKpi(uh, ub(k.k)); await mo(V); start(); } finally { b.disabled = false; b.textContent = "Mở bảng lương"; } } catch (e) { console.error(e); $("#mL").textContent = e.message; } })();
 }
 </script>
 </body>
