@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Báo cáo marketing</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f6fb,#08111f);--card:light-dark(#ffffff,#0f1d37);--ink:light-dark(#0b1b33,#e8eefb);--mute:light-dark(#5b6b82,#9fb0cc);
+--line:light-dark(#dfe6f1,#22375c);--navy:#0b2545;--blue:light-dark(#1d4ed8,#6ea0ff);--pri:#1d4ed8;--bsoft:light-dark(#eaf1ff,#14284a);
+--acc:#f59e0b;--asoft:light-dark(#fff4dc,#3a2a0a);--aink:light-dark(#8a5a00,#ffd27a);--bad:light-dark(#b91c1c,#ff8a8a);--badsoft:light-dark(#fdecec,#3a1212)}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,Segoe UI,Arial,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;min-height:46px;font-weight:600}
+button.pri{background:var(--pri);border-color:var(--pri);color:#fff;width:100%}button.sm{min-height:38px;padding:5px 11px;font-size:14px}button:disabled{opacity:.55}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;font-size:16px;min-height:46px;width:100%}textarea{min-height:92px;resize:vertical;display:block}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:12px}label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-weight:500}
+h1{font-size:21px;margin:0}h2{font-size:18px;margin:0 0 10px}p{margin:.2em 0 .8em}.hide{display:none!important}
+header{background:var(--navy);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;gap:10px;align-items:center}header button{background:transparent;color:#fff;border-color:#35507d}header span{font-size:14px;color:#c8d6f0}
+nav{position:sticky;top:0;z-index:3;background:var(--card);border-bottom:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr)}nav button{border:0;border-radius:0;background:none;padding:12px 4px;font-size:15px;color:var(--mute);border-bottom:3px solid transparent}nav button.cur{color:var(--blue);border-color:var(--blue)}
+main{max-width:680px;margin:0 auto;padding:16px 16px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.big{border-radius:16px;padding:14px 16px;margin-bottom:14px;font-weight:600}.big b{display:block;font-size:19px}.big.d{background:var(--badsoft);color:var(--bad)}.big.o{background:var(--bsoft);color:var(--blue)}.big.y{background:var(--asoft);color:var(--aink)}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.chips button.cur{background:var(--bsoft);border-color:var(--blue);color:var(--blue)}
+.it{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}.it:last-child{border:0}.it a{color:var(--blue);overflow-wrap:anywhere}.it small{display:block;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.tag{display:inline-block;padding:2px 9px;border-radius:9px;font-size:13px;font-weight:700;background:var(--bsoft);color:var(--blue);white-space:nowrap}.tag.y{background:var(--asoft);color:var(--aink)}.tag.r{background:var(--badsoft);color:var(--bad)}
+.note{font-size:14px;color:var(--mute)}.err{color:var(--bad);font-weight:600;min-height:1.5em;overflow-wrap:anywhere}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin-bottom:8px}.chk input{width:22px;height:22px;min-height:0;margin:0;flex:none}
+.bar{height:9px;border-radius:9px;background:var(--line);overflow:hidden;margin:4px 0 12px}.bar i{display:block;height:100%;background:var(--pri)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pl{display:grid;grid-template-columns:minmax(0,1fr) 76px 46px;gap:8px;margin-bottom:8px}.pl.k{grid-template-columns:minmax(0,1fr) 46px}.pl button{padding:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;width:max-content;max-width:92vw}.toast.on{opacity:1}
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}#login form{width:min(400px,100%);margin:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="login"><form class="card" id="fL"><h1>Báo cáo marketing</h1><p class="note">Đăng nhập một lần, điện thoại này sẽ nhớ.</p>
+ <label>Tên đăng nhập<input id="u" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+ <label>Mật khẩu<input id="p" type="password" autocomplete="current-password" required></label>
+ <button class="pri" id="bL">Đăng nhập</button><div id="mL" class="err" role="status"></div></form></div>
+<div id="app" class="hide"><header><div><h1 id="ten"></h1><span id="hn"></span></div><button class="sm" data-a="thoat">Đăng xuất</button></header>
+ <nav id="nav"></nav><main id="main"></main></div>
+<datalist id="sp"></datalist><div class="toast" id="toast" role="status"></div>
+<script src="lich.js?v=1"></script>
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const show = (n) => Number(n).toLocaleString("vi-VN", { maximumFractionDigits: 1 }), id = () => [...crypto.getRandomValues(new Uint8Array(8))].map((x) => x.toString(36).padStart(2, "0")).join("").slice(0, 12);
+const toast = (t) => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove("on"), 3200); };
+let ME = null, URL_BC = "", P = null, TAB = "nay", LOI = "", L = "anh";
+const NHAP = () => "bc27_nhap_" + ME.ma, nhap = () => { try { const o = JSON.parse(localStorage.getItem(NHAP())) || {}; return { it: [], gc: "", kv: [], kk: [], ...o }; } catch { return { it: [], gc: "", kv: [], kk: [] }; } }, ghiNhap = (o) => localStorage.setItem(NHAP(), JSON.stringify(o));
+const nayISO = () => new Date().toISOString(), hnay = () => MKT.ngayOf(nayISO());
+async function login(u, p) {
+  const r = await fetch("tk.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error("Chưa mở được, thử lại sau"); const te = new TextEncoder();
+  const uh = [...new Uint8Array(await crypto.subtle.digest("SHA-256", te.encode("mkt27u|" + u.trim().toLowerCase())))].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 32), e = (await r.json()).acc[uh], sai = "Sai tên đăng nhập hoặc mật khẩu"; if (!e) throw new Error(sai);
+  const raw = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: MKT.ub(e.s), iterations: 600000 }, await crypto.subtle.importKey("raw", te.encode(p.trim()), "PBKDF2", false, ["deriveBits"]), 256));
+  try { ME = await MKT.mo(raw, e); } catch { throw new Error(sai); } localStorage.setItem("bc27", JSON.stringify(ME));
+}
+async function tai() {
+  LOI = ""; try { if (!URL_BC) URL_BC = (await (await fetch("../gt.json?t=" + Date.now(), { cache: "no-store" })).json()).url; P = MKT.gom(await MKT.tai(URL_BC, [{ ma: ME.ma, k: MKT.ub(ME.k) }]))[ME.ma]; } catch (e) { console.error(e); LOI = e.message; } ve();
+}
+const gui = (o) => MKT.gui(URL_BC, ME.ma, MKT.ub(ME.k), o);
+async function start() { $("#login").classList.add("hide"); $("#app").classList.remove("hide"); $("#ten").textContent = ME.ten; $("#sp").innerHTML = ME.sp.map((s) => `<option value="${esc(s)}">`).join(""); ve(); await tai(); }
+
+/* Tuần đang phải lập kế hoạch: tuần này nếu chưa nộp và còn hạn, không thì tuần sau */
+const tuanKH = () => { const t = MKT.tuanOf(hnay()), w = MKT.tuanCua(P, t, nayISO()); return !w.nghi && !w.kh ? t : MKT.cong(t, 7); };
+const TT = (x) => x.trung ? '<span class="tag r">Trùng link</span>' : { dat: '<span class="tag">Đạt</span>', lai: '<span class="tag r">Làm lại</span>', loai: '<span class="tag r">Bị loại</span>' }[x.qd] || (x.l === "anh" || x.l === "hai" ? '<span class="tag y">Chờ duyệt</span>' : '<span class="tag">Đã tính</span>');
+const dong = (x, r = "") => `<div class="it"><div><b>${MKT.LOAI[x.l]}</b><small>${esc(x.sp)}</small><a href="${esc(MKT.chuanLink(x.u))}" target="_blank" rel="noopener noreferrer">${esc(MKT.soLink(x.u))}</a>${x.ghi ? `<small class="err">${esc(x.ghi)}</small>` : ""}</div>${r || TT(x)}</div>`;
+function tNay() {
+  const d = hnay(), w = MKT.tuanCua(P, MKT.tuanOf(d), nayISO()), b = MKT.thang({ [ME.ma]: P }, d.slice(0, 7))[ME.ma], x = b.nay, n = nhap(), nghi = P.nghi(d), da = P.it.filter((i) => i.ng === d);
+  const st = nghi && !da.length ? ["o", "Hôm nay nghỉ", "Không phải nộp báo cáo."] : x?.kip ? ["o", "Đã nộp báo cáo hôm nay", `Lúc ${MKT.gioOf(x.it[0].luc)}. Làm thêm thì nộp thêm, vẫn được tính.`] : x?.het ? ["d", "Hôm nay quá hạn 18:00", "Vẫn nộp để việc đã làm được tính, nhưng báo cáo hôm nay tính là trễ."] : ["d", "Chưa nộp báo cáo hôm nay", "Hạn 18:00. Phải có ít nhất một link."];
+  const plan = (w.d || []).map((k, i) => ({ ...k, i })).filter((k) => k.k === (L === "vh" ? "v" : "k")), can = L === "vh" || L === "k";
+  const lai = P.it.filter((i) => i.qd === "lai" && !P.it.some((j) => j.l === i.l && j.sp === i.sp && j.luc > i.luc)).slice(-10);
+  return `<div class="big ${st[0]}"><b>${st[1]}</b>${st[2]}</div>
+  ${!w.nghi && !w.kh ? `<div class="big y"><b>Tuần này chưa có kế hoạch</b><button class="sm" data-a="tab" data-id="kh" style="margin-top:8px">Lập kế hoạch</button></div>` : ""}
+  ${lai.length ? `<div class="card"><h2>Cần làm lại</h2>${lai.map((i) => dong(i)).join("")}<p class="note">Sửa xong thì thêm vào báo cáo hôm nay như việc mới.</p></div>` : ""}
+  <div class="card"><h2>Thêm việc đã xong</h2><div class="chips">${Object.entries(MKT.LOAI).map(([k, t]) => `<button data-a="loai" data-id="${k}" class="${k === L ? "cur" : ""}">${t}</button>`).join("")}</div>
+   ${can && plan.length ? `<label>Thuộc kế hoạch tuần<select id="kh">${plan.map((k) => `<option value="${k.i}">${esc(k.ten)}${k.k === "v" ? ` (${k.lam}/${k.sl})` : k.lam ? " (đã xong)" : ""}</option>`).join("")}<option value="">Ngoài kế hoạch</option></select></label>` : ""}
+   <label>${L === "k" ? "Đã làm gì" : L === "hai" ? "Tên video" : "Mã hoặc tên sản phẩm"}<input id="isp" ${L === "anh" || L === "vh" ? 'list="sp"' : ""} autocomplete="off" maxlength="120"></label>
+   <label>${L === "anh" ? "Link thư mục ảnh" : L === "vh" ? "Link bài đã đăng (nhiều video thì mỗi dòng một link)" : "Link"}<textarea id="iu" inputmode="url" autocapitalize="none" spellcheck="false"></textarea></label>
+   ${L === "anh" ? `<p class="note">Một bộ phải đủ 5 tấm:</p>${MKT.TAM.map((t) => `<label class="chk"><input type="checkbox" data-tam>${t}</label>`).join("")}` : ""}
+   <div class="err" id="e1" role="status"></div><button data-a="them" style="width:100%">Thêm vào báo cáo</button></div>
+  <div class="card"><h2>Báo cáo sắp nộp (${n.it.length} việc)</h2>${n.it.map((i, k) => dong(i, `<button class="sm" data-a="bo" data-id="${k}">Bỏ</button>`)).join("") || '<p class="note">Chưa có việc nào. Thêm việc ở trên.</p>'}
+   <label style="margin-top:12px">Còn thiếu gì, vì sao, ngày nào bù<textarea id="gc" maxlength="500">${esc(n.gc)}</textarea></label><div class="err" id="e2" role="status"></div><button class="pri" data-a="nop" ${n.it.length ? "" : "disabled"}>Nộp báo cáo</button></div>
+  ${da.length ? `<div class="card"><h2>Đã nộp hôm nay (${da.length})</h2>${da.map((i) => dong(i)).join("")}</div>` : ""}
+  ${!w.nghi && w.cuoi === d ? `<div class="card"><h2>Tổng kết tuần</h2>${w.tk ? `<p>Đã nộp lúc ${MKT.gioOf(w.tk.luc)}.</p>` : `<p class="note">Hạn 18:00 hôm nay. Kế hoạch đang đạt ${show(w.pct)}%.</p><label>Tuần này đạt gì, thiếu gì, tuần sau sửa thế nào<textarea id="tk" maxlength="600"></textarea></label><div class="err" id="e3" role="status"></div><button class="pri" data-a="nopTK">Nộp tổng kết tuần</button>`}</div>` : ""}`;
+}
+function tKH() {
+  const t0 = MKT.tuanOf(hnay()), W = [t0, MKT.cong(t0, 7)].map((t) => MKT.tuanCua(P, t, nayISO())).filter((w) => w.kh), t = tuanKH(), w = MKT.tuanCua(P, t, nayISO()), n = nhap();
+  const kv = n.kv.length ? n.kv : [{ ten: "", sl: "" }], kk = n.kk.length ? n.kk : [{ ten: "" }];
+  const f = w.nghi || w.kh ? "" : `<div class="card" id="fkh"><h2>Kế hoạch tuần ${MKT.dmy(t)} đến ${MKT.dmy(MKT.cong(t, 6))}</h2><p class="note">Nộp trước 9:00 ${MKT.thuT(w.lam[0])} ${MKT.dmy(w.lam[0])}. Nộp rồi là khóa, không sửa được. Ít nhất ${w.san} video hàng hóa.</p>${w.het ? '<div class="big d">Đã quá hạn. Vẫn nộp để có việc làm theo, nhưng tuần này phần kế hoạch 0 đồng.</div>' : ""}
+   <label style="margin-bottom:4px">Video hàng hóa: sản phẩm và số video</label>${kv.map((x, i) => `<div class="pl"><input data-kv list="sp" aria-label="Sản phẩm" placeholder="Sản phẩm" value="${esc(x.ten)}" maxlength="80"><input data-ks inputmode="numeric" aria-label="Số video" placeholder="Số" value="${esc(x.sl)}"><button data-a="boV" data-id="${i}" aria-label="Bỏ dòng">×</button></div>`).join("")}<button class="sm" data-a="themV">Thêm sản phẩm</button><p id="tong" style="margin-top:10px;font-weight:600"></p>
+   <label style="margin:14px 0 4px">Việc khác trong tuần (cả việc được giao thêm)</label>${kk.map((x, i) => `<div class="pl k"><input data-kk aria-label="Việc khác" placeholder="Ví dụ: làm bảng giá tháng 1" value="${esc(x.ten)}" maxlength="100"><button data-a="boK" data-id="${i}" aria-label="Bỏ dòng">×</button></div>`).join("")}<button class="sm" data-a="themK">Thêm việc</button>
+   <p class="note" style="margin-top:12px">Bộ ảnh và video kịch hài tính riêng, không cần ghi ở đây.</p><div class="err" id="e4" role="status"></div><button class="pri" data-a="nopKH">Nộp và khóa kế hoạch</button></div>`;
+  return f + W.map((w) => `<div class="card"><h2>Tuần ${MKT.dmy(w.t)} đến ${MKT.dmy(MKT.cong(w.t, 6))}</h2>${w.kip ? `<b>${show(w.pct)}%</b><div class="bar"><i style="width:${w.pct}%"></i></div>` : '<p><span class="tag r">Nộp trễ, phần kế hoạch 0 đồng</span></p>'}${w.d.map((k) => `<div class="it"><div>${esc(k.ten)}<small>${k.k === "v" ? "Video hàng hóa" : "Việc khác"}</small></div><b>${k.lam}/${k.sl}</b></div>`).join("")}</div>`).join("");
+}
+function tYT() {
+  const Y = Object.values(P.yt).reverse();
+  return `<div class="card"><h2>Đề xuất ý tưởng mới</h2><p class="note">Nghĩ ra thì chưa có tiền. Được duyệt, làm xong đúng hạn được một nửa, đạt con số đã ghi được nửa còn lại. Mức Vừa 100.000đ, mức Khó 200.000đ, tối đa 400.000đ mỗi tháng.</p>
+   <label>1. Làm cho sản phẩm nào, khách nào<input id="y1" maxlength="150"></label><label>2. Làm cái gì<textarea id="y2" maxlength="400"></textarea></label><label>Ngày xong<input type="date" id="y3" min="${hnay()}"></label>
+   <div class="two"><label>3. Kết quả cần đạt<input id="y4" inputmode="numeric" placeholder="10"></label><label>Đơn vị đo<input id="y5" maxlength="40" placeholder="khách nhắn hỏi"></label></div>
+   <label>4. Khác gì so với việc đang làm<textarea id="y6" maxlength="300"></textarea></label><div class="err" id="e5" role="status"></div><button class="pri" data-a="nopYT">Gửi ý tưởng</button></div>` +
+  Y.map((y) => { const q = P.qd[y.id], k = y.kq.at(-1), kq = k && P.qd[k.id], xong = MKT.tienYT(y, P), can = q?.so ?? y.so; const tt = !q ? '<span class="tag y">Chờ duyệt</span>' : q.kq !== "dat" ? '<span class="tag r">Không duyệt</span>' : `<span class="tag">Mức ${{ de: "Dễ", vua: "Vừa", kho: "Khó" }[q.muc]}</span>`;
+    return `<div class="card"><div class="it" style="padding-top:0"><div><b>${esc(y.lam)}</b><small>${esc(y.sp)}. Hạn ${MKT.dmy(y.han)}. Cần đạt ${show(can)} ${esc(y.dv)}.</small>${q?.ghi ? `<small class="err">${esc(q.ghi)}</small>` : ""}</div>${tt}</div>${q?.kq !== "dat" ? "" : xong ? `<p><b>Xong: ${xong.tien.toLocaleString("vi-VN")}đ</b></p>` : k && !kq ? '<p><span class="tag y">Kết quả chờ duyệt</span></p>' : `${kq?.ghi ? `<p class="err">${esc(kq.ghi)}</p>` : ""}<div class="two"><label>Số đạt được<input data-ks2="${esc(y.id)}" inputmode="numeric"></label><label>Link kết quả<input data-ku="${esc(y.id)}" inputmode="url" autocapitalize="none"></label></div><div class="err" data-ke="${esc(y.id)}"></div><button data-a="nopKQ" data-id="${esc(y.id)}" style="width:100%">Báo đã làm xong</button>`}</div>`; }).join("");
+}
+function tKQ() {
+  const ky = hnay().slice(0, 7), b = MKT.thang({ [ME.ma]: P }, ky)[ME.ma], m = P.mt || { anh: 20, hai: 15, bac: [[90, 100], [70, 70], [50, 40]] }, hai = Math.max(b.hai, P.mt?.ky === ky ? P.mt.nhom ?? 0 : 0), pt = b.bcToi ? Math.min(100, b.bc / b.bcToi * 100) : 100, giu = m.bac.find(([x]) => pt >= x)?.[1] ?? 0;
+  const v = (t, a, c, d = "") => `<div style="display:flex;justify-content:space-between"><span>${t}</span><b>${show(a)}${c ? "/" + show(c) : d}</b></div><div class="bar"><i style="width:${Math.min(100, c ? a / c * 100 : a)}%"></i></div>`;
+  return `<div class="big ${giu === 100 ? "o" : giu ? "y" : "d"}"><b>KPI đang giữ ${giu}%</b>Đã nộp đúng hạn ${b.bc}/${b.bcToi} báo cáo tới nay. ${m.bac.map(([x, y]) => `Từ ${x}% giữ ${y}%`).join(", ")}, thấp hơn thì KPI 0 đồng.</div>
+  <div class="card"><h2>Tháng ${ky.slice(5)}/${ky.slice(0, 4)}</h2>${ky < "2027-01" ? '<p class="note">Tháng này dùng thử, chưa tính tiền. Tính từ 01/2027.</p>' : ""}${v("Bộ ảnh được duyệt", b.anh, m.anh)}${v("Kế hoạch tuần, bình quân cả tháng", b.kh, 0, "%")}${v("Video kịch hài, cả nhóm", hai, m.hai)}${v("Báo cáo ngày và tuần", b.bc, b.bcPhai)}<div style="display:flex;justify-content:space-between"><span>Ý tưởng làm xong</span><b>${b.yt.toLocaleString("vi-VN")}đ</b></div></div>
+  <div class="card"><h2>Từng ngày</h2>${b.ngay.filter((x) => x.d <= hnay()).reverse().map((x) => `<div class="it"><div>${MKT.thuT(x.d)} ${MKT.dmy(x.d)}<small>${x.it.length} việc</small></div>${x.kip ? `<span class="tag">Đúng hạn</span>` : !x.phai ? '<span class="tag">Ngày nghỉ</span>' : x.it.length ? '<span class="tag r">Trễ</span>' : x.het ? '<span class="tag r">Không nộp</span>' : '<span class="tag y">Chưa nộp</span>'}</div>`).join("")}</div>`;
+}
+const TABS = { nay: ["Hôm nay", tNay], kh: ["Kế hoạch", tKH], yt: ["Ý tưởng", tYT], kq: ["Kết quả", tKQ] };
+function ve() {
+  $("#hn").textContent = MKT.thuT(hnay()) + " " + MKT.dmy(hnay()); $("#nav").innerHTML = Object.entries(TABS).map(([k, [t]]) => `<button data-a="tab" data-id="${k}" class="${k === TAB ? "cur" : ""}">${t}</button>`).join("");
+  $("#main").innerHTML = LOI && !P ? `<div class="big d"><b>${esc(LOI)}</b><button class="sm" data-a="tai" style="margin-top:8px">Tải lại</button></div>` : !P ? '<p class="note">Đang tải…</p>' : (LOI ? `<div class="big y">${esc(LOI)}</div>` : "") + TABS[TAB][1](); tong();
+}
+const docKH = () => ({ kv: $$("[data-kv]").map((e) => ({ ten: e.value.trim(), sl: $("[data-ks]", e.parentNode).value.trim() })), kk: $$("[data-kk]").map((e) => ({ ten: e.value.trim() })) });
+function tong() { const e = $("#tong"); if (!e) return; const s = docKH().kv.reduce((a, x) => a + (x.ten ? parseInt(x.sl) || 0 : 0), 0), san = MKT.tuanCua(P, tuanKH(), nayISO()).san; e.textContent = `Tổng ${s} video` + (s < san ? `, còn thiếu ${san - s}` : ", đủ mức"); e.style.color = s < san ? "var(--bad)" : "var(--blue)"; }
+const luuKH = (f) => { const n = { ...nhap(), ...docKH() }; f?.(n); ghiNhap(n); ve(); };
+// Gửi xong đọc lại từ máy chủ để chắc là đã nhận
+async function chay(b, loi, fn) { const t = b.textContent, E = $(loi); if (E) E.textContent = ""; b.disabled = true; b.textContent = "Đang gửi…"; try { await fn(); } catch (e) { b.disabled = false; b.textContent = t; const x = $(loi); if (x) x.textContent = e.message; } }
+const nhan = (ok) => { if (LOI) throw new Error("Đã gửi nhưng chưa kiểm lại được. Bấm Tải lại trước khi gửi lần nữa."); if (!ok()) throw new Error("Máy chủ chưa ghi nhận, bấm gửi lại"); };
+const bat = (x, t) => { if (!x) throw new Error(t); return x; };
+const ACT = {
+  tab: (i) => { if ($("#fkh")) ghiNhap({ ...nhap(), ...docKH() }); TAB = i; ve(); scrollTo(0, 0); }, loai: (i) => { L = i; ve(); }, tai, thoat: () => { localStorage.removeItem("bc27"); location.reload(); },
+  them: () => { const E = $("#e1"); try {
+    const sp = bat($("#isp").value.trim() || (L === "k" || L === "vh" ? $("#kh")?.selectedOptions[0]?.value && MKT.tuanCua(P, MKT.tuanOf(hnay()), nayISO()).d[+$("#kh").value].ten : ""), "Chưa ghi sản phẩm hoặc tên việc"), us = bat($("#iu").value.split(/\s+/).filter(Boolean), "").slice(0, 30); bat(us.length, "Chưa dán link");
+    if (L !== "vh" && us.length > 1) throw new Error("Mỗi việc một link. Thêm từng việc."); if (L === "anh" && $$("[data-tam]").some((x) => !x.checked)) throw new Error("Bộ ảnh chưa đủ 5 tấm");
+    const n = nhap(), co = new Set([...P.it.filter((x) => x.qd !== "lai"), ...n.it].map((x) => MKT.soLink(x.u))), kh = $("#kh")?.value;
+    for (const u of us) { const s = bat(MKT.soLink(u), "Link chưa đúng: " + u.slice(0, 60)); if (u.length > 500) throw new Error("Link dài quá, dùng link chia sẻ"); if (co.has(s)) throw new Error("Link này đã nộp rồi: " + s.slice(0, 60)); co.add(s); n.it.push({ id: id(), l: L, sp, u: MKT.chuanLink(u), ...(kh ? { kh: +kh, t: MKT.tuanOf(hnay()) } : {}) }); }
+    n.gc = $("#gc").value; ghiNhap(n); ve(); toast(`Đã thêm ${us.length} việc. Nhớ bấm Nộp báo cáo.`);
+  } catch (e) { E.textContent = e.message; } },
+  bo: (i) => { const n = nhap(); n.gc = $("#gc").value; n.it.splice(+i, 1); ghiNhap(n); ve(); },
+  nop: (_, b) => chay(b, "#e2", async () => {
+    const n = nhap(), gc = $("#gc").value.trim(), t = MKT.tuanOf(hnay()); n.gc = gc; const I = n.it.map(({ t: tt, kh, ...x }) => ({ ...x, ...(kh != null && tt === t ? { kh } : {}) })); const nhom = []; let g = [], dai = 0;
+    for (const x of I) { const l = new TextEncoder().encode(JSON.stringify(x)).length; if (g.length && dai + l > 1300) { nhom.push(g); g = []; dai = 0; } g.push(x); dai += l; } if (g.length) nhom.push(g);
+    for (let i = 0; i < nhom.length; i++) { await gui({ t: "bc", it: nhom[i], ...(i ? {} : { gc }) }); const xong = new Set(nhom[i].map((x) => x.id)); n.it = n.it.filter((x) => !xong.has(x.id)); if (!i) n.gc = ""; }
+    const giu = nhap(); ghiNhap(n); await tai(); if (LOI || !I.every((x) => P.it.some((y) => y.id === x.id))) { const co = new Set(P.it.map((x) => x.id)); ghiNhap({ ...giu, it: giu.it.filter((x) => !co.has(x.id)) }); ve(); } nhan(() => I.every((x) => P.it.some((y) => y.id === x.id))); toast("Đã nộp báo cáo");
+  }),
+  nopTK: (_, b) => chay(b, "#e3", async () => { const txt = $("#tk").value.trim(), tuan = MKT.tuanOf(hnay()); bat(txt.length >= 20, "Ghi rõ đạt gì, thiếu gì, tuần sau sửa thế nào"); await gui({ t: "tk", tuan, txt }); await tai(); nhan(() => P.tk[tuan]); toast("Đã nộp tổng kết tuần"); }),
+  themV: () => luuKH((n) => n.kv.push({ ten: "", sl: "" })), boV: (i) => luuKH((n) => n.kv.splice(+i, 1)), themK: () => luuKH((n) => n.kk.push({ ten: "" })), boK: (i) => luuKH((n) => n.kk.splice(+i, 1)),
+  nopKH: (_, b) => chay(b, "#e4", async () => { const o = docKH(), tuan = tuanKH(), w = MKT.tuanCua(P, tuan, nayISO()), v = o.kv.filter((x) => x.ten || x.sl), d = [...v.map((x) => { const sl = parseInt(x.sl); bat(x.ten && sl > 0 && sl <= 200, "Mỗi dòng video phải có sản phẩm và số video"); return { k: "v", ten: x.ten, sl }; }), ...o.kk.filter((x) => x.ten).map((x) => ({ k: "k", ten: x.ten }))];
+    ghiNhap({ ...nhap(), ...o }); const s = d.reduce((a, x) => a + (x.sl || 0), 0); bat(s >= w.san, `Ít nhất ${w.san} video hàng hóa, đang có ${s}`); bat(d.length <= 40, "Tối đa 40 dòng"); await gui({ t: "kh", tuan, d }); await tai(); nhan(() => P.kh[tuan]); ghiNhap({ ...nhap(), kv: [], kk: [] }); ve(); toast("Đã khóa kế hoạch tuần"); }),
+  nopYT: (_, b) => chay(b, "#e5", async () => { const [sp, lam, han, so, dv, khac] = [1, 2, 3, 4, 5, 6].map((i) => $("#y" + i).value.trim()), n = parseInt(so.replace(/\D/g, "")); bat(sp && lam && khac, "Ghi đủ 4 mục thì mới được xét"); bat(han >= hnay(), "Chọn ngày xong từ hôm nay trở đi"); bat(n > 0 && dv, "Ghi kết quả bằng con số, ví dụ 10 khách nhắn hỏi"); const o = { t: "yt", id: id(), sp, lam, han, so: n, dv, khac }; await gui(o); await tai(); nhan(() => P.yt[o.id]); toast("Đã gửi ý tưởng"); }),
+  nopKQ: (i, b) => chay(b, `[data-ke="${i}"]`, async () => { const so = parseInt($(`[data-ks2="${i}"]`).value.replace(/\D/g, "")), u = MKT.chuanLink($(`[data-ku="${i}"]`).value); bat(so >= 0, "Ghi số đạt được"); bat(u && u.length <= 500, "Dán link kết quả"); const o = { t: "kq", id: id(), yt: i, u, so }; await gui(o); await tai(); nhan(() => P.yt[i].kq.some((k) => k.id === o.id)); toast("Đã báo kết quả"); }),
+};
+document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-a]"); if (!b) return; ev.preventDefault(); ACT[b.dataset.a]?.(b.dataset.id, b); });
+document.addEventListener("input", (ev) => { if (ev.target.closest("#fkh")) tong(); if (ev.target.id === "gc") ghiNhap({ ...nhap(), gc: ev.target.value }); });
+document.addEventListener("change", (ev) => { if (ev.target.closest("#fkh")) ghiNhap({ ...nhap(), ...docKH() }); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && ME && P && (TAB === "kq" || (TAB === "nay" && !["iu", "isp", "tk"].some((x) => $("#" + x)?.value)))) tai(); });
+$("#fL").addEventListener("submit", async (ev) => { ev.preventDefault(); const b = $("#bL"); b.disabled = true; b.textContent = "Đang mở…"; $("#mL").textContent = ""; try { await login($("#u").value, $("#p").value); $("#p").value = ""; start(); } catch (e) { $("#mL").textContent = e.message; } b.disabled = false; b.textContent = "Đăng nhập"; });
+try { ME = JSON.parse(localStorage.getItem("bc27")); } catch {} if (ME?.k) start();
+</script>
+</body>
+</html>
