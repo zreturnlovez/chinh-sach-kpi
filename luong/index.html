@@ -147,6 +147,8 @@ const eff = (o, ky) => { const k = Object.keys(o || {}).filter((x) => x <= ky).s
 // Đã đặt sẵn mức cho tháng sau thì sửa tháng này chỉ có hiệu lực tới trước tháng đó
 const denT = (o, ky) => { const k = Object.keys(o || {}).filter((x) => x > ky).sort()[0]; return k ? `từ tháng ${kyT(ky)} đến trước tháng ${kyT(k)} (từ tháng ${kyT(k)} đã đặt mức khác)` : `từ tháng ${kyT(ky)} trở đi`; };
 const chuanOf = (ky) => { if (S.chuan[ky]) return S.chuan[ky]; const [y, m] = ky.split("-").map(Number), n = new Date(y, m, 0).getDate(); let c = 0; for (let d = 1; d <= n; d++) if (new Date(y, m - 1, d).getDay()) c++; return c; };
+// NĐ 424/2026/NĐ-CP: quỹ tai nạn lao động giảm từ 0,5% còn 0,3% trong tháng 02 đến 12/2027
+const ctyOf = (ky) => Math.round((S.bh.cty - (ky >= "2027-02" && ky <= "2027-12" ? 0.2 : 0)) * 1000) / 1000;
 const sanOf = (ky) => S.bh.san.filter((x) => x.tu <= ky).pop() || null;
 // Thưởng KPI: bộ phận có bộ tiêu chí thì theo điểm, chưa có thì giám đốc nhập thẳng số tiền, không vượt mức tối đa
 const quyOf = (bp, m) => m.quy ?? S.kpi[bp]?.quy ?? 0, coDiem = (bp) => !!S.kpi[bp]?.tc.length;
@@ -156,13 +158,26 @@ function calc(e, ky, over = {}) {
   const m = over.m || eff(e.muc, ky) || MUC0, t = over.t || e.th[ky] || {}, b = over.b || eff(e.bh, ky) || { co: false, muc: null }, ch = chuanOf(ky), z = (k) => t[k] ?? 0;
   const qua = Math.max(0, z("nghi") - S.luat.phep[e.bp]), cong = t.cong ?? Math.max(0, ch - qua), ccM = m.cc ?? 0, cc = qua <= 0 ? ccM : qua < 1 ? Math.round(ccM / 2) : 0, quy = quyOf(e.bp, m);
   const luong = Math.round((m.luong ?? 0) * cong / ch), pc = cc + m.pc.reduce((a, p) => a + (p.cong ? Math.round(p.tien * cong / ch) : p.tien), 0), kpi = thuong(e.bp, quy, t), them = z("them"), tong = luong + pc + kpi + them, tre = z("tre") + Math.round(z("tl") * S.luat.tre);
-  const bhn = b.co ? Math.round((b.muc ?? 0) * S.bh.nld / 100) : 0, bhc = b.co ? Math.round((b.muc ?? 0) * S.bh.cty / 100) : 0, sau = tong - tre - bhn;
+  const bhn = b.co ? Math.round((b.muc ?? 0) * S.bh.nld / 100) : 0, bhc = b.co ? Math.round((b.muc ?? 0) * ctyOf(ky) / 100) : 0, sau = tong - tre - bhn;
   const thieu = []; if (m.luong == null) thieu.push("mức lương"); if (t.nghi == null && (t.cong == null || ccM)) thieu.push("ngày nghỉ"); if (t.tl == null) thieu.push("số lần trễ"); if (quy && (coDiem(e.bp) ? t.kpi : t.kpit) == null) thieu.push(coDiem(e.bp) ? "điểm KPI" : "tiền KPI");
   return { id: e.id, ten: e.ten, ma: e.ma, bp: e.bp, muc: m.luong, ccM, cong: t.cong ?? (t.nghi == null ? null : cong), luong, cc, pc, kpi, them, tong, tre, bhn, bhc, sau, ung: z("ung"), khac: z("khac"), giu: z("giu"), ck: z("ck"), con: sau - z("ung") - z("khac") - z("giu") - z("ck"), thieu, ghi: "" };
 }
 const active = (ky) => S.nv.filter((e) => e.vao <= ky && (!e.nghi || ky < e.nghi));
 const rows = (ky) => S.chot[ky] ? S.chot[ky].r.map((x) => ({ ...x, thieu: [] })) : active(ky).map((e) => calc(e, ky));
 const add = (L, k) => L.reduce((a, x) => a + (x[k] || 0), 0), cost = (L) => add(L, "tong") - add(L, "tre") + add(L, "bhc");
+
+/* Báo cáo tháng: mỗi người một dòng, mở được bằng Excel. Tháng đã khóa lấy đúng số đã khóa, chỗ nào không lưu thì để trống */
+function baoCao(ky) {
+  const c = S.chot[ky], ch = chuanOf(ky), so = (x) => x ?? "";
+  const H = ["Tháng", "Mã NV", "Họ tên", "Bộ phận", "Trạng thái", "Còn thiếu", "Ngày công chuẩn", "Ngày công", "Ngày nghỉ", "Số lần trễ", "Lương cứng", "Lương theo công", "Chuyên cần", "Phụ cấp khác", "Chi tiết phụ cấp", "Điểm KPI", "Tiền KPI", "Làm thêm", "Tổng thu nhập", "Trừ trễ, sớm", "Đóng BHXH", "Mức đóng BHXH", "BHXH nhân viên", "BHXH công ty", "Tạm ứng", "Trừ khác", "Giữ lương", "Đã chuyển khoản", "Còn chi", "Tổng chi phí công ty"];
+  const L = rows(ky).map((r) => {
+    const e = S.nv.find((x) => x.id === r.id), m = e && eff(e.muc, ky), t = e?.th[ky] || {}, b = e && eff(e.bh, ky), nhap = !!c?.khoa;
+    return [ky, r.ma, r.ten, BP[r.bp].ten, c ? "Đã khóa" : "Tạm tính", r.thieu.join(", "), ch, so(r.cong), so(t.nghi), so(t.tl), so(m?.luong), r.luong, nhap ? "" : r.cc, r.pc - r.cc, nhap ? "Gồm cả chuyên cần" : (m?.pc || []).map((p) => p.ten + " " + (p.cong ? Math.round(p.tien * (r.cong ?? ch) / ch) : p.tien)).join("; "), so(t.kpi), r.kpi, r.them, r.tong, r.tre, r.bhn || r.bhc || b?.co ? "Có" : "Không", b?.co ? so(b.muc) : "", r.bhn, r.bhc, r.ung, r.khac, r.giu, r.ck, r.con, r.tong - r.tre + r.bhc];
+  });
+  const o = (v) => { const x = typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? "'" + v : String(v); return /[",\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  return "\ufeff" + [H, ...L].map((d) => d.map(o).join(",")).join("\r\n") + "\r\n";
+}
+const taiTep = (noi, ten, kieu) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([noi], { type: kieu })); a.download = ten; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 
 /* ===== Giao diện ===== */
 const now = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }).slice(0, 7);
@@ -187,7 +202,7 @@ const stat = (l, v, s = "") => `<div><span>${l}</span><b>${v}</b>${s ? `<small>$
 const stats = (L) => `<div class="stats">${stat("Số nhân viên", L.length)}${stat("Tổng thu nhập", vnd(add(L, "tong")))}${stat("Còn phải chi", vnd(L.reduce((a, r) => a + Math.max(0, r.con), 0)), L.some((r) => r.con < 0) ? "Nhân viên nộp lại " + vnd(-L.reduce((a, r) => a + Math.min(0, r.con), 0)) : "")}${stat("Chi phí công ty", vnd(cost(L)), "Gồm BHXH công ty đóng")}</div>`;
 function tongHop() {
   const L = rows(KYX), G = ["Kho", "Giao hàng", "Marketing"], thieu = L.filter((r) => r.thieu.length).length;
-  return top("Tổng hợp lương", (S.chot[KYX] || !L.length ? "" : '<button data-a="khoa">Khóa số tháng</button>') + bAdd) + lockNote() + (S.nv.length ? "" : '<div class="warn">Chưa có dữ liệu trên máy này. <button class="sm" data-a="nhap">Nạp từ tệp</button> hoặc bấm Thêm nhân viên.</div>') + (thieu ? `<div class="warn">${thieu} người còn thiếu số, đang tạm tính. Thiếu ngày nghỉ thì tạm tính đủ công và đủ chuyên cần, thiếu KPI thì chưa cộng thưởng.</div>` : "") + stats(L) +
+  return top("Tổng hợp lương", (L.length ? '<button data-a="baoCao">Tải báo cáo tháng</button>' : "") + (S.chot[KYX] || !L.length ? "" : '<button data-a="khoa">Khóa số tháng</button>') + bAdd) + lockNote() + (S.nv.length ? "" : '<div class="warn">Chưa có dữ liệu trên máy này. <button class="sm" data-a="nhap">Nạp từ tệp</button> hoặc bấm Thêm nhân viên.</div>') + (thieu ? `<div class="warn">${thieu} người còn thiếu số, đang tạm tính. Thiếu ngày nghỉ thì tạm tính đủ công và đủ chuyên cần, thiếu KPI thì chưa cộng thưởng.</div>` : "") + stats(L) +
     `<div class="card"><h2>Theo bộ phận</h2><div class="scroll"><table class="stack"><thead><tr><th>Bộ phận</th><th>Số người</th><th>Tổng thu nhập</th><th>Chi phí công ty</th><th>Còn chi</th></tr></thead><tbody>${G.map((g) => { const x = L.filter((r) => BP[r.bp].nhom === g); return `<tr><td><b>${g}</b></td><td data-l="Số người">${x.length}</td><td data-l="Tổng thu nhập">${vnd(add(x, "tong"))}</td><td data-l="Chi phí công ty">${vnd(cost(x))}</td><td data-l="Còn chi">${vnd(add(x, "con"))}</td></tr>`; }).join("")}</tbody></table></div></div><div class="card"><h2>Từng nhân viên</h2>${table(L)}</div><p class="note">Chưa gồm nhân viên kinh doanh (xem ở cổng KPI kinh doanh). Chưa tính thuế TNCN.</p>`;
 }
 function kpiCard(b) {
@@ -202,7 +217,7 @@ function bhxh() {
   const san = sanOf(KYX), C = S.chot[KYX], ids = C ? C.r.map((r) => r.id) : null, L = (C ? S.nv.filter((e) => ids.includes(e.id)) : active(KYX)).map((e) => ({ e, b: eff(e.bh, KYX) || { co: false, muc: null }, r: C ? C.r.find((r) => r.id === e.id) : calc(e, KYX) })), A = L.filter((x) => x.b.co), low = san ? A.filter((x) => (x.b.muc ?? 0) < san.muc) : [];
   const a = A.reduce((s, x) => s + x.r.bhn, 0), c = A.reduce((s, x) => s + x.r.bhc, 0);
   return top("Bảo hiểm xã hội") + lockNote() + (low.length ? `<div class="warn"><b>${low.length} người đang đóng thấp hơn lương tối thiểu vùng</b> ${vnd(san.muc)} (${esc(san.can)}): ${esc(low.map((x) => x.e.ten).join(", "))}. Cần nâng mức đóng.</div>` : "") +
-    `<div class="stats">${stat("Đang tham gia", A.length + " / " + L.length + " người")}${stat("Nhân viên đóng", vnd(a), show(S.bh.nld) + "% mức đóng")}${stat("Công ty đóng", vnd(c), show(S.bh.cty) + "% mức đóng")}${stat("Tổng nộp cơ quan BHXH", vnd(a + c))}</div>
+    `<div class="stats">${stat("Đang tham gia", A.length + " / " + L.length + " người")}${stat("Nhân viên đóng", vnd(a), show(S.bh.nld) + "% mức đóng")}${stat("Công ty đóng", vnd(c), show(ctyOf(KYX)) + "% mức đóng")}${stat("Tổng nộp cơ quan BHXH", vnd(a + c))}</div>
     <div class="card"><div class="hd"><h2>Từng nhân viên</h2>${san ? `<span class="note">Mức sàn tháng này ${vnd(san.muc)}</span>` : ""}</div><div class="scroll"><table class="stack"><thead><tr><th>Nhân viên</th><th>Mức đóng</th><th>Nhân viên đóng</th><th>Công ty đóng</th><th>Tổng</th></tr></thead><tbody>${L.map(({ e, b, r }) => `<tr><td><b>${esc(e.ten)}</b><small>${esc(BP[e.bp].ten)}</small>${b.co ? "" : '<span class="tag y">Chưa tham gia</span>'}${C ? "" : `<div style="margin-top:6px"><button class="sm" data-a="bh" data-id="${esc(e.id)}">Sửa mức đóng</button></div>`}</td><td data-l="Mức đóng">${b.co ? vnd(b.muc) : "—"}</td><td data-l="Nhân viên đóng">${b.co ? vnd(r.bhn) : "—"}</td><td data-l="Công ty đóng">${b.co ? vnd(r.bhc) : "—"}</td><td data-l="Tổng">${b.co ? vnd(r.bhn + r.bhc) : "—"}</td></tr>`).join("")}</tbody></table></div><p class="note" style="margin:12px 0 0">Mức đóng nhập riêng, không tự lấy theo lương. Chỉ gồm các bộ phận trên trang này, chưa có giám đốc và nhân viên kinh doanh.</p></div>`;
 }
 function nhanVien() {
@@ -268,7 +283,8 @@ const ACT = {
   khoa: () => { const L = rows(KYX), t = L.filter((r) => r.thieu.length); hoi(`Khóa số tháng ${kyT(KYX)}?`, `${t.length ? `<b class="err">${t.length} người còn thiếu số: ${esc(t.map((r) => r.ten).join(", "))}.</b> ` : ""}Khóa rồi thì sửa mức lương sau này không làm đổi tháng này. Mở khóa lại được.`, "Khóa số", async () => { S.chot[KYX] = { nguon: "", khoa: false, r: L.map(({ thieu, muc, ccM, ...r }) => r) }; await save(); toast("Đã khóa số"); }); },
   moKhoa: () => hoi(`Mở khóa tháng ${kyT(KYX)}?`, "Số tháng này sẽ tính lại theo mức lương hiện đang áp dụng.", "Mở khóa", async () => { delete S.chot[KYX]; await save(); }),
   doiMk: () => dlg(`<div class="hd"><h2>Đổi mật khẩu bảng lương</h2></div><div class="f"><label>Mật khẩu mới<input type="password" name="m1" autocomplete="new-password"></label><label>Gõ lại<input type="password" name="m2" autocomplete="new-password"></label></div>${btns("Đổi mật khẩu")}`, async () => { okPass(V("m1"), V("m2")); await seq; localStorage.setItem(STORE, JSON.stringify({ ...stored(), ...await wrap(V("m1")) })); toast("Đã đổi mật khẩu"); }),
-  xuat: () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: "application/json" })); a.download = `luong-cac-bo-phan-${new Date().toLocaleDateString("sv-SE")}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
+  xuat: () => { taiTep(JSON.stringify(S), `luong-cac-bo-phan-${new Date().toLocaleDateString("sv-SE")}.json`, "application/json"); },
+  baoCao: () => { taiTep(baoCao(KYX), `bao-cao-luong-bo-phan-${KYX}.csv`, "text/csv;charset=utf-8"); toast("Đã tải báo cáo tháng " + kyT(KYX)); },
   nhap: () => $("#file").click(), thoat: () => seq.then(() => { sessionStorage.removeItem(SESS); history.replaceState(null, "", location.pathname); location.reload(); }),
 };
 document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-a]"); if (!b) return; ev.preventDefault(); ACT[b.dataset.a]?.(b.dataset.id, b); });
