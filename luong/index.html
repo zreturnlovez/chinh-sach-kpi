@@ -105,6 +105,13 @@ const unseal = async (raw, e) => new Uint8Array(await crypto.subtle.decrypt({ na
 let DK = null, S = null, PENDING = null, seq = Promise.resolve();
 const stored = () => JSON.parse(localStorage.getItem(STORE) || "null");
 function save() { const d = te.encode(JSON.stringify(S)); seq = seq.then(async () => { const o = stored(); o.d = await seal(DK, d); localStorage.setItem(STORE, JSON.stringify(o)); }).catch((e) => { console.error(e); toast("CHƯA LƯU ĐƯỢC, hãy tải bản dự phòng"); }); return seq; }
+// Mở hai cửa sổ cùng lúc: cửa sổ này nhận số cửa sổ kia vừa lưu, để không ghi đè mất
+addEventListener("storage", async (ev) => {
+  if (ev.key !== STORE || !S) return;
+  if (!ev.newValue) return location.reload();
+  try { S = clean(JSON.parse(td.decode(await unseal(DK, JSON.parse(ev.newValue).d)))); } catch { sessionStorage.removeItem(SESS); return location.reload(); }
+  const mo = $("#dlg").open; if (mo) $("#dlg").close(); render(); toast(mo ? "Cửa sổ khác vừa lưu số mới, mời nhập lại" : "Đã cập nhật số từ cửa sổ khác");
+});
 const wrap = async (p) => { const s = rnd(16); return { s: b64(s), k: await seal(await derive(p, s), DK) }; };
 const okPass = (p, p2) => { if (p.length < 8) throw new Error("Mật khẩu cần ít nhất 8 ký tự"); if (p !== p2) throw new Error("Hai lần gõ mật khẩu chưa giống nhau"); };
 async function login(p, p2) {
@@ -137,6 +144,8 @@ function clean(d) { // nạp từ link, tệp hay trình duyệt đều lọc v�
 function mucSach(m) { const L = (m.pc || []).slice(0, 20).map((p) => ({ ten: T(p.ten, 60), tien: N(p.tien) ?? 0, cong: !!p.cong })), isC = (p) => p.ten.trim().toLowerCase() === "chuyên cần", old = m.cc === undefined; return { luong: N(m.luong), cc: old ? L.filter(isC).reduce((a, p) => a + p.tien, 0) || null : N(m.cc), quy: N(m.quy), pc: old ? L.filter((p) => !isC(p)) : L }; }
 const uid = () => "n" + b64(rnd(9)).replace(/[^a-zA-Z0-9]/g, "") + Date.now().toString(36);
 const eff = (o, ky) => { const k = Object.keys(o || {}).filter((x) => x <= ky).sort().pop(); return k ? o[k] : null; };
+// Đã đặt sẵn mức cho tháng sau thì sửa tháng này chỉ có hiệu lực tới trước tháng đó
+const denT = (o, ky) => { const k = Object.keys(o || {}).filter((x) => x > ky).sort()[0]; return k ? `từ tháng ${kyT(ky)} đến trước tháng ${kyT(k)} (từ tháng ${kyT(k)} đã đặt mức khác)` : `từ tháng ${kyT(ky)} trở đi`; };
 const chuanOf = (ky) => { if (S.chuan[ky]) return S.chuan[ky]; const [y, m] = ky.split("-").map(Number), n = new Date(y, m, 0).getDate(); let c = 0; for (let d = 1; d <= n; d++) if (new Date(y, m - 1, d).getDay()) c++; return c; };
 const sanOf = (ky) => S.bh.san.filter((x) => x.tu <= ky).pop() || null;
 // Thưởng KPI: bộ phận có bộ tiêu chí thì theo điểm, chưa có thì giám đốc nhập thẳng số tiền, không vượt mức tối đa
@@ -222,7 +231,7 @@ function suaLuong(id) {
    <h3>Tháng này</h3><div class="f">${inpd("Số ngày nghỉ", "nghi", t.nghi)}${inpd("Số lần đi trễ", "tl", t.tl)}${inpd("Ngày công (bỏ trống thì tự tính)", "cong", t.cong)}${D0 ? inpd("Điểm KPI (0 đến 100)", "kpi", t.kpi) : inp("Tiền KPI đạt được", "kpit", t.kpit)}${inp("Làm thêm giờ", "them", t.them)}</div><p class="note">${luatTxt(e.bp)} Đi trễ trừ ${vnd(S.luat.tre)} mỗi lần.</p>
    <h3>Mức lương</h3><div class="f">${inp("Lương cứng tháng", "luong", m.luong)}${inp("Chuyên cần", "cc", m.cc)}${inp("KPI tối đa", "quy", m.quy, qB ? `placeholder="Chung ${show(qB)}"` : "")}</div>${pcBox(m.pc)}
    <h3>Các khoản trừ và đã trả</h3><div class="f">${inp("Trừ giờ thiếu (trễ, về sớm)", "tre", t.tre)}${inp("Đã ứng", "ung", t.ung)}${inp("Trừ khác (mua hàng, đồng phục)", "khac", t.khac)}${inp("Giữ lương chưa trả", "giu", t.giu)}${inp("Đã chuyển khoản", "ck", t.ck)}</div>
-   <p class="note">Sửa mức lương, chuyên cần, KPI tối đa hoặc phụ cấp áp dụng từ tháng ${kyT(KYX)} trở đi, tháng trước giữ nguyên.</p>${btns()}`,
+   <p class="note">Sửa mức lương, chuyên cần, KPI tối đa hoặc phụ cấp áp dụng ${denT(e.muc, KYX)}, tháng trước giữ nguyên.</p>${btns()}`,
   async () => { const x = read(true), q = x.m.quy ?? qB ?? 0; if (!D0 && (x.t.kpit ?? 0) > q) throw new Error(`Tiền KPI vượt mức tối đa ${vnd(q)}`); if (JSON.stringify(x.m) !== JSON.stringify({ luong: m.luong, cc: m.cc, quy: m.quy, pc: m.pc })) e.muc[KYX] = x.m; e.th[KYX] = x.t; await save(); toast("Đã lưu"); },
   () => { const r = calc(e, KYX, read(false)); $("#live").innerHTML = [["Tổng thu nhập", r.tong], ["Chuyên cần", r.cc], ["Thưởng KPI", r.kpi], ["Trừ trễ, sớm", r.tre], ["BHXH trừ", r.bhn], ["Còn chi", r.con]].map(([l, v]) => `<div><span>${l}</span><b>${vnd(v)}</b></div>`).join(""); });
 }
@@ -235,7 +244,7 @@ function suaNV(id) {
   dlg(`<div class="hd"><h2>${e ? "Sửa nhân viên" : "Thêm nhân viên"}</h2></div><div class="f"><label>Họ tên<input name="ten" value="${esc(e?.ten)}" autocomplete="off"></label><label>Mã nhân viên<input name="ma" value="${esc(e?.ma)}" placeholder="Có thể bỏ trống" autocomplete="off"></label>
    <label>Bộ phận<select name="bp">${Object.entries(BP).map(([k, b]) => `<option value="${k}"${k === (e?.bp || dep) ? " selected" : ""}>${b.ten}</option>`).join("")}</select></label><label>Tính lương từ tháng<input type="month" name="vao" value="${e?.vao || KYX}"></label>
    ${e ? `<label>Nghỉ việc từ tháng<input type="month" name="nghi" value="${e.nghi || ""}"></label>` : inp("Lương cứng tháng", "luong", null) + inp("Chuyên cần", "cc", null) + inp("KPI tối đa (bỏ trống thì theo bộ phận)", "quy", null)}</div>
-   ${e ? '<p class="note">Để trống ô nghỉ việc nếu đang làm. Người nghỉ vẫn còn trong các tháng cũ. Mức lương sửa ở nút Nhập lương.</p>' : pcBox([]) + `<div class="f"><label class="chk"><input type="checkbox" name="co">Tham gia BHXH</label>${inp("Mức đóng BHXH", "bhm", null)}</div>`}${btns(e ? "Lưu" : "Thêm")}`,
+   ${e ? '<p class="note">Để trống ô nghỉ việc nếu đang làm. Người nghỉ vẫn còn trong các tháng cũ. Đổi bộ phận sẽ tính lại mọi tháng chưa khóa số, nên khóa số các tháng cũ trước khi đổi. Mức lương sửa ở nút Nhập lương.</p>' : pcBox([]) + `<div class="f"><label class="chk"><input type="checkbox" name="co">Tham gia BHXH</label>${inp("Mức đóng BHXH", "bhm", null)}</div>`}${btns(e ? "Lưu" : "Thêm")}`,
   async () => {
     const ten = V("ten").trim(), vao = V("vao"), nghi = V("nghi"), ma = V("ma").trim(); if (!ten) throw new Error("Chưa nhập họ tên"); if (!KY.test(vao)) throw new Error("Chọn tháng bắt đầu tính lương");
     if (nghi && nghi <= vao) throw new Error("Tháng nghỉ phải sau tháng bắt đầu"); if (ma && S.nv.some((x) => x !== e && x.ma === ma)) throw new Error("Mã nhân viên này đã có");
@@ -244,7 +253,7 @@ function suaNV(id) {
     await save(); toast(e ? "Đã lưu" : "Đã thêm " + ten);
   });
 }
-function suaBH(id) { const e = S.nv.find((x) => x.id === id), b = eff(e.bh, KYX) || {}; dlg(`<div class="hd"><h2>BHXH: ${esc(e.ten)}</h2></div><div class="f"><label class="chk"><input type="checkbox" name="co"${b.co ? " checked" : ""}>Tham gia BHXH</label>${inp("Mức đóng BHXH", "bhm", b.muc)}</div><p class="note">Áp dụng từ tháng ${kyT(KYX)} trở đi.</p>${btns()}`, async () => { const co = $('[name="co"]', D).checked, muc = num(V("bhm")); if (co && !muc) throw new Error("Nhập mức đóng BHXH"); e.bh[KYX] = { co, muc }; await save(); toast("Đã lưu"); }); }
+function suaBH(id) { const e = S.nv.find((x) => x.id === id), b = eff(e.bh, KYX) || {}; dlg(`<div class="hd"><h2>BHXH: ${esc(e.ten)}</h2></div><div class="f"><label class="chk"><input type="checkbox" name="co"${b.co ? " checked" : ""}>Tham gia BHXH</label>${inp("Mức đóng BHXH", "bhm", b.muc)}</div><p class="note">Áp dụng ${denT(e.bh, KYX)}.</p>${btns()}`, async () => { const co = $('[name="co"]', D).checked, muc = num(V("bhm")); if (co && !muc) throw new Error("Nhập mức đóng BHXH"); e.bh[KYX] = { co, muc }; await save(); toast("Đã lưu"); }); }
 function suaKPI(b) { const k = S.kpi[b] || { quy: 0, cach: "ty_le", tc: [] }; dlg(`<div class="hd"><h2>Thưởng KPI ${esc(BP[b].ten.toLowerCase())}</h2></div><div class="f">${inp("Thưởng tối đa mỗi tháng", "quy", k.quy)}<label>Cách tính<select name="cach"><option value="ty_le">Theo tỷ lệ điểm</option><option value="bac"${k.cach === "bac" ? " selected" : ""}>Theo bậc 95 / 90 / 80 / 70</option></select></label></div><p class="note">Áp dụng cho mọi tháng chưa khóa số.</p>${btns()}`, async () => { S.kpi[b] = { ...k, quy: num(V("quy")) ?? 0, cach: V("cach") }; await save(); toast("Đã lưu"); }); }
 const hoi = (t, m, ok, fn) => dlg(`<div class="hd"><h2>${t}</h2></div><p>${m}</p>${btns(ok)}`, fn);
 function nap(d) {
