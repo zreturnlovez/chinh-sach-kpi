@@ -189,6 +189,7 @@ section.pg{display:none}section.pg.cur{display:block}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .zalo{display:inline-block;padding:2px 9px;border-radius:999px;background:#0068ff;color:#fff!important;font-size:12px;font-weight:700;text-decoration:none;margin-left:4px}.zalo:hover{background:#0050c8}
 .taptu{background:#f59e0b!important;color:#0b1f3a!important;font-weight:800;margin:6px 0 10px}
+.luongbp{background:#fff;color:#0b1f3a!important;font-weight:700!important}.luongbp:hover{background:#dbe6fb!important}
 .tt{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:18px;align-items:start}@media(max-width:900px){.tt{grid-template-columns:1fr}}
 .tt .sl{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}
 .tt .sl label{display:flex;justify-content:space-between;font-weight:700;margin:0}.tt .sl label b{color:var(--blue)}.tt .sl input{width:100%}
@@ -284,6 +285,21 @@ function dataCard(k) {
    <div class="facts" style="margin:10px 0"><div class="fact"><span>Khách có đơn trong tháng</span><b>${x.tong}</b></div><div class="fact ${x.co < x.tong ? "bad" : ""}"><span>Đã có trên file data</span><b>${x.co}</b></div><div class="fact ${x.du < x.tong ? "warn" : ""}"><span>Đủ thông tin và có ghi chăm sóc</span><b>${x.du}</b></div>${na ? "" : `<div class="fact ${x.km_du < x.km_tong ? "bad" : ""}"><span>Khách mới đã nhập</span><b>${x.km_du} / ${x.km_tong}</b></div>`}</div>
    ${x.thieu.length ? `<details><summary><b>${x.thieu.length} khách cần nhập hoặc bổ sung</b></summary><div style="overflow:auto"><table><thead><tr><th style="text-align:left">Khách</th><th style="text-align:left">Còn thiếu gì</th></tr></thead><tbody>${x.thieu.map((t) => `<tr><td style="text-align:left">${esc(t.ten)}${t.moi ? ' <span class="tg tg-cam">khách mới</span>' : ""}</td><td style="text-align:left">${esc(t.ly)}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
    <p class="note">${na ? `Tháng này để làm quen, bắt đầu tính thưởng từ ${C.dtu.split("-").reverse().join("/")}. ` : ""}Khách có đơn trong tháng phải có trên file data, đủ SĐT, khu vực, nhãn Zalo, nguồn, trạng thái và có ghi chăm sóc trong tháng. Khách mới chưa nhập thì chưa được tính. Số đọc lại mỗi chiều.</p></div>`;
+}
+// Hướng dẫn sale nhập data khách, luôn hiện ở tab KPI; tự mở khi còn khách thiếu
+function dataHD(k) {
+  if (!(C.pdata > 0)) return ""; const x = LM?.thang?.[k]?.data_kh, mx = Math.round(C.pquy * C.pdata / 100), tu = C.dtu.split("-").reverse().join("/");
+  return `<details class="card" id="hdData" ${!x || x.du < x.tong ? "open" : ""}><summary><b>Hướng dẫn báo data khách hàng</b></summary>
+   <p>Tính tiền từ tháng <b>${tu}</b>, tối đa <b>${vnd(mx)}</b> mỗi tháng khi bán đủ chỉ tiêu. Khách có đơn trong tháng mà không cập nhật lên file data thì mất phần tiền của khách đó.</p>
+   <ol class="steps">
+    <li><div><b>Mở file data khách của mình.</b> ${x?.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">Mở file data</a>. Trang <b>Cần nhập</b> liệt kê sẵn khách còn thiếu.` : "Trang <b>Cần nhập</b> trong file liệt kê sẵn khách còn thiếu."}</div></li>
+    <li><div><b>Khách mới hoặc khách chưa có:</b> qua trang <b>Data</b>, ghi vào dòng trống cuối bảng. Tên và SĐT ghi giống trên KiotViet để máy nhận ra khách.</div></li>
+    <li><div><b>Điền đủ 5 thông tin:</b> SĐT, Khu vực, Nhãn Zalo, Nguồn khách, Trạng thái khách. Ba ô Nhãn, Nguồn, Trạng thái thì chọn trong danh sách có sẵn.</div></li>
+    <li><div><b>Mỗi tháng ghi chăm sóc ít nhất một lần cho từng khách có đơn</b>, ở cột <b>Nội dung chăm gần nhất</b>. Ví dụ: "05/01 gọi hỏi hàng, khách hẹn lấy thêm nước giặt". Để nguyên chữ của tháng trước thì không tính.</div></li>
+    <li><div><b>Không gõ vào các cột từ Mã KiotViet sang phải.</b> Máy tự ghi lần mua cuối, số ngày chưa mua, tổng đã mua.</div></li>
+   </ol>
+   <p><b>Ví dụ:</b> tháng có 50 khách mua, cập nhật đủ 40 khách thì nhận ${vnd(mx * 0.8)}, mất ${vnd(mx * 0.2)}. Khách mới chưa nhập đủ thông tin thì cũng chưa được tính thưởng khách mới.</p>
+   <p class="note">Máy đọc file mỗi chiều sau 17:21, nhập xong thì chiều đó hoặc hôm sau số trên web mới đổi. Nên nhập xong trước 17:00 ngày cuối tháng.</p></details>`;
 }
 /* ===== Khóa dữ liệu ===== */
 const te = new TextEncoder(), td = new TextDecoder();
@@ -420,7 +436,7 @@ function renderMe() {
   const hh0 = ok(i.S) ? hh(i.S) : null, kv = m.kv[k];
   const fact = (l, has, f) => `<div class="fact ${has ? "" : "miss"}"><span>${l}</span><b>${has ? f() : "Kế toán chưa nhập"}</b></div>`;
   let h = `${KPCT ? "" : `<div class="facts">${fact("Doanh số thuần", ok(i.S), () => vnd(i.S))}${fact("Chỉ tiêu tháng", ok(i.T), () => vnd(i.T))}${kmNA ? `<div class="fact"><span>Khách mới</span><b style="font-size:15px">Tính từ 01/2027</b></div>` : fact("Khách mới", ok(i.K), () => i.K + (i.G ? " / " + i.G + " khách" : ""))}${fact("Bill phải xuất", ok(i.N), () => i.N + " bill")}${fact("Bill trễ 1 ngày / lâu hơn", ok(i.T1) && ok(i.T2), () => i.T1 + " / " + i.T2)}${fact("Đã thu / nợ đến hạn", ok(i.D) && ok(i.P), () => tr(i.P) + " / " + tr(i.D))}</div>`}
-   ${dayCard(k, i.T)}${dataCard(k)}${hdCard(k)}
+   ${dayCard(k, i.T)}${dataCard(k)}${dataHD(k)}${hdCard(k)}
    <div class="note">Nguồn: ${esc(rec.nguon || "")}${rec.cap_nhat ? " · cập nhật " + esc(rec.cap_nhat) : ""} · ${ST[r ? (rec.st === "thieu" ? "cho" : rec.st) : "thieu"] || ""}</div>`;
   const kvCard = kv ? `<div class="card"><h3>Công nợ khách của anh/chị trên KiotViet</h3><div class="ln"><span>Dư nợ hiện tại${kv.ngay_no ? " (" + esc(kv.ngay_no) + ")" : ""}</span><b>${vnd(kv.no)}</b></div><div class="ln"><span>Số khách còn nợ</span><b>${kv.so_kh_no}</b></div><div class="ln"><span>Nợ quá 30 ngày</span><b>${vnd(kv.no_qua_30_ngay)}</b></div></div>` : "";
   if (!r) {
@@ -443,7 +459,7 @@ function renderMe() {
     h += `<div class="card"><h3>Hoa hồng từng bậc</h3>` + r.bac.map((t) => { const cap = t.den === Infinity ? null : t.den - t.tu, wd = cap ? Math.min(100, t.phan / cap * 100) : (t.phan > 0 ? 100 : 0); return `<div class="tier"><div>${t.den === Infinity ? "Trên " + tr(t.tu) : tr(t.tu).replace(" triệu", "") + "–" + tr(t.den)}<br><small class="note">${(t.bps / 100).toLocaleString("vi-VN")}%</small></div><div class="k-bar" style="height:14px"><i style="width:${wd}%;background:var(--blue)"></i></div><div class="amt">${vnd(t.tien)}</div></div>`; }).join("") + `</div>` + kvCard + `</div></div>`;
   }
   h += khachCard(k);
-  h += `<details class="card"><summary><b>Cách tính KPI</b></summary><ul><li>Hoa hồng lũy tiến từng phần: ${C.bps.map((b) => (b / 100).toLocaleString("vi-VN") + "%").join(" → ")} theo các mốc ${C.moc.map((x) => tr(x)).join(", ")}.</li><li>Điểm KPI 100: hóa đơn ${w.hoa_don} (trễ 1 ngày trừ ${C.tre1}, trễ lâu trừ ${C.tre2} mỗi bill), thu nợ ${w.thu_no} (thiếu mỗi 1% trừ ${n2(w.thu_no / (100 - C.no_san))}), khách mới ${w.khach_moi} (khách mới = tạo hồ sơ và mua lần đầu trong cùng tháng, tính từ 01/2027).</li><li>Hoa hồng nhận = theo bảng × (${C.hh_san}% + ${100 - C.hh_san}% × điểm). Trách nhiệm ${vnd(C.trach_nhiem)} × điểm. Thưởng = quỹ ${vnd(C.quy)} mở theo % chỉ tiêu × điểm.</li></ul></details>`;
+  h += `<details class="card"><summary><b>Cách tính KPI</b></summary><ul><li>Hoa hồng lũy tiến từng phần: ${C.bps.map((b) => (b / 100).toLocaleString("vi-VN") + "%").join(" → ")} theo các mốc ${C.moc.map((x) => tr(x)).join(", ")}.</li>${C.moi ? `<li>Nợ quá hạn chưa thu thì tạm giữ phần hoa hồng tương ứng, thu được trả lại.</li><li>Thưởng tối đa ${vnd(C.pquy)}, có từ ${C.pbd}% chỉ tiêu và mở hết khi đủ 100%: ${C.pno}% theo thu nợ, ${C.pdata}% theo cập nhật data khách (từ ${C.dtu.split("-").reverse().join("/")}), ${100 - C.pno - C.pdata}% theo khách mới (tính từ 01/2027).</li><li>Trách nhiệm hóa đơn ${vnd(C.pbao + C.pdung)}${C.phdc === "tru_bill" ? `, trừ ${vnd(C.phdt)} mỗi bill trễ hoặc chưa xuất, thấp nhất 0` : ""}.</li>` : `<li>Điểm KPI 100: hóa đơn ${w.hoa_don} (trễ 1 ngày trừ ${C.tre1}, trễ lâu trừ ${C.tre2} mỗi bill), thu nợ ${w.thu_no} (thiếu mỗi 1% trừ ${n2(w.thu_no / (100 - C.no_san))}), khách mới ${w.khach_moi} (khách mới = tạo hồ sơ và mua lần đầu trong cùng tháng, tính từ 01/2027).</li><li>Hoa hồng nhận = theo bảng × (${C.hh_san}% + ${100 - C.hh_san}% × điểm). Trách nhiệm ${vnd(C.trach_nhiem)} × điểm. Thưởng = quỹ ${vnd(C.quy)} mở theo % chỉ tiêu × điểm.</li>`}</ul></details>`;
   const tabs = `<div class="mtabs"><button type="button" data-tab="kpi" class="${TAB === "kpi" ? "on" : ""}">KPI và doanh số</button><button type="button" data-tab="luong" class="${TAB === "luong" ? "on" : ""}">🔒 Xem bảng lương</button></div>`;
   const nhap = m.demo ? '<div class="card" style="background:#fff7e6;border:2px dashed #f59e0b;color:#7a4a00"><b>BẢN NHÁP</b>: số giả định để thử cách tính (chỉ tiêu 550 triệu, làm đủ mọi việc; các mức khác xem trong tab bảng lương). Không phải số thật của ai.</div>' : "";
   body.innerHTML = nhap + tabs + (TAB === "luong" ? ((phieu || lt) || '<div class="card"><p class="note">Tháng này chưa có bảng lương.</p></div>') + '<p class="note" style="text-align:center">Xem xong bấm "KPI và doanh số" để ẩn bảng lương.</p>' : KPCT + h);
