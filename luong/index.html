@@ -249,7 +249,7 @@ function kpiMuc(bp, quy, t, ky) {
   return { L, tien: Math.min(quy, add(L, "tien")), thieu };
 }
 // Số tự đếm từ báo cáo marketing. Ô nào giám đốc nhập tay ở Nhập lương thì lấy theo số nhập tay
-let DKNV = null, BC = null, BCLOI = "", BCDANG = false, BCURL = "", GDK = null, NVK = {}, TKM = [];
+let BCLUC = null, DKNV = null, BC = null, BCLOI = "", BCDANG = false, BCURL = "", GDK = null, NVK = {}, TKM = [];
 const bcThang = (ky) => { if (!BC) return null; const n = Math.floor(Date.now() / 60000); if (BC.n !== n) { BC.n = n; BC.th = {}; } return BC.th[ky] ||= MKT.thang(BC.P, ky); };
 function ghepBC(e, ky, t) {
   const b = e.bp === "mkt" && coCat(kpiOf("mkt", ky)) ? bcThang(ky)?.[e.ma] : null; if (!b) return t;
@@ -287,7 +287,7 @@ const taiTep = (noi, ten, kieu) => { const a = document.createElement("a"); a.hr
 const now = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }).slice(0, 7);
 let KYX = now(); const kyT = (k) => `${k.slice(5)}/${k.slice(0, 4)}`;
 const page = () => { const h = location.hash.slice(1); return h in PAGES ? h : "tong-hop"; };
-const PAGES = { "tong-hop": () => tongHop(), "kho": () => boPhan("Lương bộ phận kho", ["quanly", "thukho", "kho"]), quanly: () => boPhan("Lương quản lý kho", ["quanly"]), thukho: () => boPhan("Lương thủ kho", ["thukho"]), "nv-kho": () => boPhan("Lương nhân viên kho", ["kho"]), giao: () => boPhan("Lương nhân viên giao hàng", ["giao"]), mkt: () => boPhan("Lương nhân viên marketing", ["mkt"]), "bao-cao": () => baoCaoMkt(), bhxh: () => bhxh(), "nhan-vien": () => nhanVien(), "du-phong": () => duPhong() };
+const PAGES = { "tong-hop": () => tongHop(), "kho": () => boPhan("Lương bộ phận kho", ["quanly", "thukho", "kho"]), quanly: () => boPhan("Lương quản lý kho", ["quanly"]), thukho: () => boPhan("Lương thủ kho", ["thukho"]), "nv-kho": () => boPhan("Lương nhân viên kho", ["kho"]), giao: () => boPhan("Lương nhân viên giao hàng", ["giao"]), mkt: () => boPhan("Lương nhân viên marketing", ["mkt"]), "tong-quan-mkt": () => tongQuanMkt(), "bao-cao": () => baoCaoMkt(), bhxh: () => bhxh(), "nhan-vien": () => nhanVien(), "du-phong": () => duPhong() };
 function kySel() { const L = new Set([...Object.keys(S.chot), KYX]); let [y, m] = now().split("-").map(Number); for (let i = -1; i <= 3; i++) { const d = new Date(y, m - 1 + i, 1); L.add(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")); } return `<select id="ky" aria-label="Tháng">${[...L].sort().reverse().map((k) => `<option value="${k}"${k === KYX ? " selected" : ""}>Tháng ${kyT(k)}</option>`).join("")}</select>`; }
 const top = (t, btn = "", ky = true) => `<div class="top"><div><h1>${t}</h1><div id="tt" class="note" role="status">${esc(TT)}</div></div><div class="row">${ky ? kySel() : ""}${btn}</div></div>`;
 const bAdd = '<button class="pri" data-a="them">Thêm nhân viên</button>';
@@ -329,7 +329,7 @@ function bhxh() {
 const bcNV = () => S.nv.filter((e) => e.bp === "mkt" && e.ma && !(e.nghi && e.nghi <= now()));
 async function taiBC() {
   if (BCDANG || !DKNV || !bcNV().length) return; BCDANG = true;
-  try { if (!BCURL) BCURL = (await (await fetch("../gt.json?t=" + Date.now(), { cache: "no-store" })).json()).url; const L = []; for (const e of bcNV()) L.push({ ma: e.ma, k: NVK[e.ma] ||= await DKNV(e.ma) }); BC = { P: MKT.gom(await MKT.tai(BCURL, L, GDK)), th: {}, n: 0 }; BCLOI = ""; dongBoMuc().catch(console.error); }
+  try { if (!BCURL) BCURL = (await (await fetch("../gt.json?t=" + Date.now(), { cache: "no-store" })).json()).url; const L = []; for (const e of bcNV()) L.push({ ma: e.ma, k: NVK[e.ma] ||= await DKNV(e.ma) }); BC = { P: MKT.gom(await MKT.tai(BCURL, L, GDK)), th: {}, n: 0 }; BCLOI = ""; BCLUC = new Date(); dongBoMuc().catch(console.error); }
   catch (e) { console.error(e); BCLOI = e.message; } finally { BCDANG = false; }
   if (!D.open) render();
 }
@@ -358,6 +358,43 @@ function baoCaoMkt() {
    <div class="card"><h2>Kiểm thử video hàng hóa (${vh.length})</h2><p class="note">Mỗi tuần máy chọn 5 video của mỗi bạn cho anh mở xem. Cẩu thả hoặc sai hàng thì bấm Loại: video không tính và trừ KPI.</p>${vh.length ? `<table><tbody>${vh.map(({ ma, x }) => `<tr><td><b>${esc(x.sp)}</b><div>${lk(x.u)}</div><small>${esc(tenNV(ma))}, ${MKT.dmy(x.ng)}</small><div class="row" style="margin-top:8px">${nut("bcDat", ma, x.id, "Ổn")}${nut("bcLoai", ma, x.id, "Loại")}</div></td></tr>`).join("")}</tbody></table>` : ""}</div>${ls}
    <div class="card"><div class="hd"><h2>Đăng nhập cho nhân viên</h2><button class="sm" data-a="bcNghi">Đặt ngày nghỉ</button></div><p>Gửi link và mật khẩu cho từng bạn qua Zalo riêng.</p>${TKM.map((x) => `<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)"><span><b>${esc(tenNV(x.ma))}</b><br>Tên: ${esc(x.user)}, mật khẩu: ${esc(x.pass)}</span><button class="sm" data-a="bcChep" data-id="${esc(x.ma)}">Chép để gửi</button></div>`).join("")}</div>`;
 }
+/* ===== Tổng quan marketing: một bảng xem cả nhóm, số tự lấy từ báo cáo nhân viên gửi ===== */
+const TQ_PHUT = 2;
+function tqSo(ky) {
+  const T = bcThang(ky), nay = MKT.ngayOf(new Date().toISOString()), t = MKT.tuanOf(nay), iso = new Date().toISOString(), k = kpiOf("mkt", ky), mt = (id) => k?.tc.find((x) => x.id === id)?.mt;
+  return bcNV().filter((e) => BC.P[e.ma]).map((e) => {
+    const p = BC.P[e.ma], b = T[e.ma], x = ky === nay.slice(0, 7) ? b.nay : null, w = MKT.tuanCua(p, t, iso), r = active(ky).includes(e) ? calc(e, ky) : null, dem = (L, l) => L.filter((i) => i.l === l && !i.trung).length;
+    const hom = !x ? "—" : x.kip ? "Đúng hạn " + MKT.gioOf(x.it[0].luc) : x.it.length ? "Nộp trễ" : !x.phai ? "Ngày nghỉ" : x.het ? "Không nộp" : "Chưa nộp, hạn 18:00";
+    return { e, b, hom, homC: !x ? "" : x.kip || !x.phai ? "" : x.it.length || x.het ? "r" : "y", homSo: x ? x.it.filter((i) => !i.trung).length : 0,
+      tuan: w.nghi ? "Tuần nghỉ" : !w.kh ? "Chưa có" : w.kip ? `${w.xong}/${w.phai} việc (${show(w.pct)}%)` : "Nộp trễ, 0 đồng",
+      anh: b.anh, anhMt: mt("boanh"), vh: b.vh, hai: b.hai, haiMt: mt("vhai"), kh: b.kh, yt: b.yt, sai: b.sai, cho: MKT.cho(p, e.ma).length, bc: b.bc, bcToi: b.bcToi, bcPhai: b.bcPhai,
+      pt: b.bcToi ? Math.round(b.bc / b.bcToi * 100) : null, kpi: ky < "2027-01" ? null : r?.kpi ?? null, tong: ky < "2027-01" ? null : r?.tong ?? null,
+      ngay: b.ngay.filter((d) => d.d <= nay).map((d) => ({ d: d.d, tt: d.kip ? "Đúng hạn" : !d.phai ? "Nghỉ" : d.it.length ? "Trễ" : d.het ? "Không nộp" : "Chưa nộp", c: d.kip || !d.phai ? "" : d.it.length || d.het ? "r" : "y", anh: dem(d.it, "anh"), vh: dem(d.it, "vh"), hai: dem(d.it, "hai"), k: dem(d.it, "k") })) };
+  });
+}
+function tongQuanMkt() {
+  const hd = top("Tổng quan marketing", '<button data-a="taiBC">Tải lại</button><button data-a="tqCsv">Tải về Excel</button>');
+  if (!BC) return hd + `<div class="warn">${esc(BCLOI || "Đang tải báo cáo…")}</div>`;
+  const L = tqSo(KYX), nay = MKT.ngayOf(new Date().toISOString()), coT = KYX >= "2027-01", la = KYX === nay.slice(0, 7);
+  if (!L.length) return hd + '<div class="card"><p>Chưa có nhân viên marketing nào có tài khoản báo cáo.</p></div>';
+  const tag = (c, t) => `<span class="tag ${c}">${esc(t)}</span>`, co = (v, m) => show(v) + (m ? "/" + show(m) : ""), ds = (f) => L.map((x) => `<td>${f(x)}</td>`).join("");
+  const dong = (t, f) => `<tr><td class="l"><b>${t}</b></td>${ds(f)}</tr>`, dau = `<thead><tr><th class="l"></th>${L.map((x) => `<th>${esc(x.e.ten)}</th>`).join("")}</tr></thead>`;
+  const luc = BCLUC ? BCLUC.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh" }) : "";
+  const homNay = la ? `<div class="card"><h2>Hôm nay ${MKT.thuT(nay)} ${MKT.dmy(nay)}</h2><div class="scroll"><table class="tq">${dau}<tbody>${dong("Báo cáo hôm nay", (x) => tag(x.homC, x.hom))}${dong("Số mục đã nộp", (x) => show(x.homSo))}${dong("Kế hoạch tuần này", (x) => esc(x.tuan))}${dong("Chờ anh duyệt", (x) => x.cho ? `<a href="#bao-cao">${x.cho} việc</a>` : "0")}</tbody></table></div></div>` : "";
+  const thang = `<div class="card"><h2>Tháng ${kyT(KYX)}${la ? ", tính tới hôm nay" : ""}</h2><div class="scroll"><table class="tq">${dau}<tbody>${dong("Báo cáo đúng hạn", (x) => `${x.bc}/${x.bcToi}` + (x.pt == null ? "" : ` (${x.pt}%)`) + `<small>Cả tháng phải nộp ${x.bcPhai}</small>`)}${dong("Bộ ảnh đạt", (x) => co(x.anh, x.anhMt))}${dong("Video hàng hóa", (x) => show(x.vh))}${dong("Video kịch hài, cả nhóm", (x) => co(x.hai, x.haiMt))}${dong("Hoàn thành kế hoạch tuần (trung bình)", (x) => show(x.kh) + "%")}${dong("Thưởng ý tưởng", (x) => vnd(x.yt))}${dong("Bài bị loại", (x) => x.sai ? `<b class="err">${x.sai}</b>` : "0")}${dong("KPI tạm tính", (x) => coT ? vnd(x.kpi) : "Tính từ 01/2027")}${dong("Tổng thu nhập tạm tính", (x) => coT ? vnd(x.tong) : "—")}</tbody></table></div></div>`;
+  const DS = [...new Set(L.flatMap((x) => x.ngay.map((d) => d.d)))].sort().reverse(), o = (x, d) => { const n = x.ngay.find((y) => y.d === d); if (!n) return ""; const s = [n.anh && n.anh + " bộ ảnh", n.vh && n.vh + " video hàng", n.hai && n.hai + " video hài", n.k && n.k + " việc khác"].filter(Boolean).join(", "); return tag(n.c, n.tt) + (s ? `<small>${s}</small>` : ""); };
+  const ngay = `<div class="card"><h2>Từng ngày</h2><div class="scroll"><table class="tq">${dau}<tbody>${DS.map((d) => `<tr><td class="l"><b>${MKT.thuT(d)} ${MKT.dmy(d)}</b></td>${ds((x) => o(x, d))}</tr>`).join("") || `<tr><td colspan="${L.length + 1}">Chưa có ngày nào.</td></tr>`}</tbody></table></div><p class="note" style="margin-top:10px">Xem link từng bài và bấm Đạt, Làm lại ở mục <a href="#bao-cao">Duyệt báo cáo</a>.</p></div>`;
+  return hd + (BCLOI ? `<div class="warn">${esc(BCLOI)}. Đang xem số tải lần trước.</div>` : "") + '<style>.tq th,.tq td,.tq .tag{white-space:normal}.tq td.l{min-width:110px}</style>' + `<p class="note">Số lấy thẳng từ báo cáo nhân viên gửi${luc ? `, cập nhật lúc ${luc}` : ""}. Trang tự tải lại mỗi ${TQ_PHUT} phút khi đang mở.</p>` + homNay + thang + ngay;
+}
+function tqCsv(ky) {
+  const L = tqSo(ky), o = (v) => { const x = typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? "'" + v : String(v ?? ""); return /[",\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  const A = [["Tháng", "Nhân viên", "Báo cáo đúng hạn", "Phải nộp tới nay", "Phải nộp cả tháng", "Bộ ảnh đạt", "Mục tiêu bộ ảnh", "Video hàng hóa", "Video hài cả nhóm", "Mục tiêu video hài", "Hoàn thành kế hoạch tuần %", "Thưởng ý tưởng", "Bài bị loại", "Chờ duyệt", "KPI tạm tính", "Tổng thu nhập tạm tính"],
+    ...L.map((x) => [ky, x.e.ten, x.bc, x.bcToi, x.bcPhai, x.anh, x.anhMt ?? "", x.vh, x.hai, x.haiMt ?? "", x.kh, x.yt, x.sai, x.cho, x.kpi ?? "", x.tong ?? ""]),
+    [], ["Ngày", "Nhân viên", "Báo cáo", "Bộ ảnh", "Video hàng hóa", "Video hài", "Việc khác"],
+    ...L.flatMap((x) => x.ngay.map((d) => [MKT.dmy(d.d), x.e.ten, d.tt, d.anh, d.vh, d.hai, d.k]))];
+  return "\ufeff" + A.map((d) => d.map(o).join(",")).join("\r\n") + "\r\n";
+}
+setInterval(() => { if (S && !document.hidden && !D.open && (page() === "tong-quan-mkt" || page() === "bao-cao")) taiBC(); }, TQ_PHUT * 60000);
 async function quyet(k, o) { const [ma, id] = k.split("|"); if (!BC) return; await guiQD(ma, { t: "d", id, ...o }); await taiBC(); }
 async function bamQD(k, b, o) { const h = b.closest(".row"); $$("button", h).forEach((x) => x.disabled = true); b.textContent = "Đang gửi…"; try { await quyet(k, o); toast("Đã ghi"); } catch (e) { toast(e.message); render(); } }
 const hoiLyDo = (t, k, kq, ok) => dlg(`<div class="hd"><h2>${t}</h2></div><label>Lý do, nhân viên sẽ thấy<input name="ghi" maxlength="200" autocomplete="off"></label><div style="height:14px"></div>${btns(ok)}`, async () => { const g = V("ghi").trim(); if (!g) throw new Error("Ghi lý do để nhân viên biết sửa gì"); const [ma, id] = k.split("|"); await guiQD(ma, { t: "d", id, kq, ghi: g }); setTimeout(taiBC); toast("Đã ghi"); });
@@ -376,7 +413,7 @@ function nhanVien() {
 const duPhong = () => top("Sao lưu dữ liệu", "", false) + `<div class="card"><p>Số liệu tự lưu lên web sau mỗi lần nhập, đã mã hóa, chỉ tài khoản giám đốc mở được. Điện thoại và máy tính thấy cùng số. Không cần tải tệp nào.</p><div class="row"><button data-a="xuat">Tải bản sao lưu</button><button data-a="nhap">Nạp từ bản sao lưu</button></div><p class="note" style="margin-top:12px">Bản sao lưu có tên và lương đọc được. Cất ở nơi riêng, không gửi vào nhóm chung.</p></div>` + (conCu() ? '<div class="card"><h2>Số cũ trên máy này</h2><p>Số anh nhập trước đây vẫn còn, khóa bằng mật khẩu riêng ngày trước.</p><button data-a="soCu">Lấy số cũ vào</button></div>' : "");
 function render() {
   const p = page(), c = (bs) => active(KYX).filter((e) => bs.includes(e.bp)).length, a = (h, t, n, sub) => `<a href="#${h}" class="${sub ? "sub " : ""}${p === h ? "cur" : ""}"${p === h ? ' aria-current="page"' : ""}><span>${t}</span>${n == null ? "" : `<i>${n}</i>`}</a>`;
-  $("#nav").innerHTML = `<div class="brand"><b>THÙY TUẤN AT</b><span>Lương các bộ phận</span></div><a href="../#thuc-te" class="ve">← Về web KPI</a><div class="grp">Trả lương</div>${a("tong-hop", "Tổng hợp")}${a("kho", "Kho", c(["quanly", "thukho", "kho"]))}${a("quanly", "Quản lý kho", c(["quanly"]), 1)}${a("thukho", "Thủ kho", c(["thukho"]), 1)}${a("nv-kho", "Nhân viên kho", c(["kho"]), 1)}${a("giao", "Giao hàng", c(["giao"]))}${a("mkt", "Marketing", c(["mkt"]))}${a("bao-cao", "Duyệt báo cáo", soCho() || null, 1)}<div class="grp">Hồ sơ</div>${a("bhxh", "Bảo hiểm xã hội")}${a("nhan-vien", "Nhân viên")}${a("du-phong", "Sao lưu dữ liệu")}<div class="out"><a href="#" data-a="thoat">Đăng xuất</a></div>`;
+  $("#nav").innerHTML = `<div class="brand"><b>THÙY TUẤN AT</b><span>Lương các bộ phận</span></div><a href="../#thuc-te" class="ve">← Về web KPI</a><div class="grp">Trả lương</div>${a("tong-hop", "Tổng hợp")}${a("kho", "Kho", c(["quanly", "thukho", "kho"]))}${a("quanly", "Quản lý kho", c(["quanly"]), 1)}${a("thukho", "Thủ kho", c(["thukho"]), 1)}${a("nv-kho", "Nhân viên kho", c(["kho"]), 1)}${a("giao", "Giao hàng", c(["giao"]))}${a("mkt", "Marketing", c(["mkt"]))}${a("tong-quan-mkt", "Tổng quan marketing", null, 1)}${a("bao-cao", "Duyệt báo cáo", soCho() || null, 1)}<div class="grp">Hồ sơ</div>${a("bhxh", "Bảo hiểm xã hội")}${a("nhan-vien", "Nhân viên")}${a("du-phong", "Sao lưu dữ liệu")}<div class="out"><a href="#" data-a="thoat">Đăng xuất</a></div>`;
   $("#main").innerHTML = PAGES[p]();
 }
 
@@ -442,7 +479,7 @@ function nap(d) {
   hoi("Thay dữ liệu đang có?", `Máy này đang có ${S.nv.length} nhân viên. Nạp bản mới (${c.nv.length} nhân viên) sẽ thay toàn bộ số đã nhập.`, "Thay toàn bộ", go);
 }
 const ACT = {
-  taiBC: async (_, b) => { b.disabled = true; b.textContent = "Đang tải…"; await taiBC(); render(); }, bcDat: (k, b) => bamQD(k, b, { kq: "dat" }), bcLai: (k) => hoiLyDo("Trả lại để làm lại", k, "lai", "Trả lại"), bcLoai: (k) => hoiLyDo("Loại bài này và trừ KPI", k, "loai", "Loại"), bcYT: duyetYT, bcNghi: ngayNghi,
+  taiBC: async (_, b) => { b.disabled = true; b.textContent = "Đang tải…"; await taiBC(); render(); }, bcDat: (k, b) => bamQD(k, b, { kq: "dat" }), bcLai: (k) => hoiLyDo("Trả lại để làm lại", k, "lai", "Trả lại"), bcLoai: (k) => hoiLyDo("Loại bài này và trừ KPI", k, "loai", "Loại"), bcYT: duyetYT, bcNghi: ngayNghi, tqCsv: () => { if (!BC) return toast("Chưa tải xong báo cáo"); taiTep(tqCsv(KYX), `tong-quan-marketing-${KYX}.csv`, "text/csv;charset=utf-8"); toast("Đã tải tháng " + kyT(KYX)); },
   bcChep: async (ma) => { const x = TKM.find((y) => y.ma === ma); try { await navigator.clipboard.writeText(`Trang báo cáo marketing: ${new URL("../bao-cao/", location.href).href}\nTên đăng nhập: ${x.user}\nMật khẩu: ${x.pass}\nBáo cáo mỗi ngày trước 18:00, kế hoạch tuần trước 9:00 thứ Hai.`); toast("Đã chép, dán vào Zalo gửi riêng cho bạn đó"); } catch { toast("Máy không cho chép, anh chụp màn hình gửi giúp em"); } },
   them: () => suaNV(), nv: (i) => suaNV(i), sua: suaLuong, bh: suaBH, kpi: suaKPI, luat: suaLuat, nhac: ghiNhac, xoaNhac, dong: () => D.close(), xoaPc: (_, b) => { b.closest(".pc").remove(); D.oninput?.(); }, themPc: () => { $("#pcs", D).insertAdjacentHTML("beforeend", pcRow()); $$("[data-pt]", D).pop().focus(); },
   khoa: () => { const L = rows(KYX), t = L.filter((r) => r.thieu.length); hoi(`Khóa số tháng ${kyT(KYX)}?`, `${t.length ? `<b class="err">${t.length} người còn thiếu số: ${esc(t.map((r) => r.ten).join(", "))}.</b> ` : ""}Khóa rồi thì sửa mức lương sau này không làm đổi tháng này. Mở khóa lại được.`, "Khóa số", async () => { S.chot[KYX] = { nguon: "", khoa: false, r: L.map(({ thieu, muc, ccM, nhac, ...r }) => r) }; await save(); toast("Đã khóa số"); }); },
