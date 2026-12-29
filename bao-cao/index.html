@@ -62,7 +62,17 @@ async function login(u, p) {
   try { ME = await MKT.mo(raw, e); } catch { throw new Error(sai); } localStorage.setItem("bc27", JSON.stringify(ME));
 }
 async function tai() {
-  LOI = ""; try { if (!URL_BC) URL_BC = (await (await fetch("../gt.json?t=" + Date.now(), { cache: "no-store" })).json()).url; P = MKT.gom(await MKT.tai(URL_BC, [{ ma: ME.ma, k: MKT.ub(ME.k) }]))[ME.ma]; } catch (e) { console.error(e); LOI = e.message; } ve();
+  LOI = ""; try { if (!URL_BC) URL_BC = (await (await fetch("../gt.json?t=" + Date.now(), { cache: "no-store" })).json()).url; P = MKT.gom(await MKT.tai(URL_BC, [{ ma: ME.ma, k: MKT.ub(ME.k) }]))[ME.ma]; await layAnh(); } catch (e) { console.error(e); LOI = e.message; } ve();
+}
+// Bộ ảnh đã nhập đủ trên Google Sheet của công ty: tự thêm vào báo cáo sắp nộp, khỏi nhập lại. Lỗi thì bỏ qua, vẫn dán link tay được
+async function layAnh() {
+  try {
+    const r = await fetch("anh.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; let ds = null;
+    for (const e of (await r.json()).ds) try { ds = await MKT.mo(MKT.ub(ME.k), e); break; } catch {}
+    if (!ds) return; const n = nhap(), co = new Set([...P.it.map((x) => MKT.soLink(x.u)), ...n.it.map((x) => MKT.soLink(x.u)), ...(n.bo || [])]); let them = 0;
+    for (const x of ds) { const s = MKT.soLink(x.u); if (!s || co.has(s) || x.u.length > 500) continue; co.add(s); n.it.push({ id: id(), l: "anh", sp: x.sp, u: MKT.chuanLink(x.u) }); them++; }
+    if (them) { ghiNhap(n); toast(`Đã thêm sẵn ${them} bộ ảnh từ Google Sheet. Nhớ bấm Nộp báo cáo.`); }
+  } catch (e) { console.error(e); }
 }
 const gui = (o) => MKT.gui(URL_BC, ME.ma, MKT.ub(ME.k), o);
 async function start() { $("#login").classList.add("hide"); $("#app").classList.remove("hide"); $("#ten").textContent = ME.ten; $("#sp").innerHTML = ME.sp.map((s) => `<option value="${esc(s)}">`).join(""); ve(); await tai(); }
@@ -83,7 +93,7 @@ function tNay() {
    ${can && plan.length ? `<label>Thuộc kế hoạch tuần<select id="kh">${plan.map((k) => `<option value="${k.i}">${esc(k.ten)}${k.k === "v" ? ` (${k.lam}/${k.sl})` : k.lam ? " (đã xong)" : ""}</option>`).join("")}<option value="">Ngoài kế hoạch</option></select></label>` : ""}
    <label>${L === "k" ? "Đã làm gì" : L === "hai" ? "Tên video" : "Mã hoặc tên sản phẩm"}<input id="isp" ${L === "anh" || L === "vh" ? 'list="sp"' : ""} autocomplete="off" maxlength="120"></label>
    <label>${L === "anh" ? "Link thư mục ảnh" : L === "vh" ? "Link bài đã đăng (nhiều video thì mỗi dòng một link)" : "Link"}<textarea id="iu" inputmode="url" autocapitalize="none" spellcheck="false"></textarea></label>
-   ${L === "anh" ? `<p class="note">Một bộ phải đủ 5 tấm:</p>${MKT.TAM.map((t) => `<label class="chk"><input type="checkbox" data-tam>${t}</label>`).join("")}` : ""}
+   ${L === "anh" ? `<p class="note">Bộ nào đã nhập trên Google Sheet ảnh thì khỏi nhập lại, khoảng 17:15 sẽ tự có trong báo cáo sắp nộp. Nộp sớm hơn thì dán link ở đây.</p><p class="note">Một bộ phải đủ 5 tấm:</p>${MKT.TAM.map((t) => `<label class="chk"><input type="checkbox" data-tam>${t}</label>`).join("")}` : ""}
    <div class="err" id="e1" role="status"></div><button data-a="them" style="width:100%">Thêm vào báo cáo</button></div>
   <div class="card"><h2>Báo cáo sắp nộp (${n.it.length} việc)</h2>${n.it.map((i, k) => dong(i, `<button class="sm" data-a="bo" data-id="${k}">Bỏ</button>`)).join("") || '<p class="note">Chưa có việc nào. Thêm việc ở trên.</p>'}
    <label style="margin-top:12px">Còn thiếu gì, vì sao, ngày nào bù<textarea id="gc" maxlength="500">${esc(n.gc)}</textarea></label><div class="err" id="e2" role="status"></div><button class="pri" data-a="nop" ${n.it.length ? "" : "disabled"}>Nộp báo cáo</button></div>
@@ -136,7 +146,7 @@ const ACT = {
     for (const u of us) { const s = bat(MKT.soLink(u), "Link chưa đúng: " + u.slice(0, 60)); if (u.length > 500) throw new Error("Link dài quá, dùng link chia sẻ"); if (co.has(s)) throw new Error("Link này đã nộp rồi: " + s.slice(0, 60)); co.add(s); n.it.push({ id: id(), l: L, sp, u: MKT.chuanLink(u), ...(kh ? { kh: +kh, t: MKT.tuanOf(hnay()) } : {}) }); }
     n.gc = $("#gc").value; ghiNhap(n); ve(); toast(`Đã thêm ${us.length} việc. Nhớ bấm Nộp báo cáo.`);
   } catch (e) { E.textContent = e.message; } },
-  bo: (i) => { const n = nhap(); n.gc = $("#gc").value; n.it.splice(+i, 1); ghiNhap(n); ve(); },
+  bo: (i) => { const n = nhap(); n.gc = $("#gc").value; const [x] = n.it.splice(+i, 1); if (x?.l === "anh") n.bo = [...(n.bo || []), MKT.soLink(x.u)].slice(-200); ghiNhap(n); ve(); },
   nop: (_, b) => chay(b, "#e2", async () => {
     const n = nhap(), gc = $("#gc").value.trim(), t = MKT.tuanOf(hnay()); n.gc = gc; const I = n.it.map(({ t: tt, kh, ...x }) => ({ ...x, ...(kh != null && tt === t ? { kh } : {}) })); const nhom = []; let g = [], dai = 0;
     for (const x of I) { const l = new TextEncoder().encode(JSON.stringify(x)).length; if (g.length && dai + l > 1300) { nhom.push(g); g = []; dai = 0; } g.push(x); dai += l; } if (g.length) nhom.push(g);
