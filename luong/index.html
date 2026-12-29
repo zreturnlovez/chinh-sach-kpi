@@ -146,7 +146,7 @@ async function day() {
     hen = setTimeout(day, 3000);
   } catch (e) { console.error(e); noi("Số đã lưu trên máy này nhưng CHƯA lên web: " + (e instanceof TypeError ? "mất mạng" : e.message)); if (e instanceof TypeError) hen = setTimeout(day, 20000); } finally { dangDay = false; }
 }
-document.addEventListener("visibilitychange", () => { if (!S || !LK) return; if (document.hidden) { if (BAN) { clearTimeout(hen); day(); } } else { if (BAN) day(); else keo().catch((e) => console.error(e)); if (BC) taiBC(); } });
+document.addEventListener("visibilitychange", () => { if (!S || !LK) return; if (document.hidden) { if (BAN) { clearTimeout(hen); day(); } } else { if (BAN) day(); else keo().catch((e) => console.error(e)); taiKho().then(() => { if (!$("#dlg").open && ["kho", "quanly"].includes(page())) render(); }); if (BC) taiBC(); } });
 // Mở hai cửa sổ cùng lúc: cửa sổ này nhận số cửa sổ kia vừa lưu, để không ghi đè mất
 addEventListener("storage", async (ev) => {
   if (ev.key !== STORE || !S || !ev.newValue) return;
@@ -166,8 +166,12 @@ async function mo(V, pass) {
   let luat = null; try { await keo(); luat = await goi("luat.json"); } catch (e) { if (!S) throw e; console.error(e); TT = "Chưa nối được web, đang dùng số lưu trên máy này"; return; }
   let doi = false; if (!S) { S = luat ? clean(luat.o.goc) : blank(); S.moi = true; doi = true; }
   if (await moCu(pass)) doi = true; if (luat && apBan(luat.o.ban)) doi = true; TKM = luat?.o.mkt || [];
+  await taiKho();
   if (doi) await save(true); else if (BAN) hen = setTimeout(day, 500); else TT = "Số trên web, máy nào mở cũng thấy";
 }
+// Số kiểm kho máy nạp mỗi chiều (kho.json), chỉ để xem, không tính vào tiền
+let KHO = null;
+const taiKho = async () => { try { KHO = (await goi("kho.json"))?.o || KHO; } catch (e) { console.error(e); } };
 // Số anh nhập trước khi có bản web, khóa bằng mật khẩu riêng ngày trước. Bản cũ không bao giờ bị xóa
 const conCu = () => localStorage.getItem(CU) && !localStorage.getItem(CU_XONG);
 async function moCu(pass) {
@@ -317,7 +321,14 @@ function kpiCard(b) {
 }
 const luatTxt = (b) => { const p = S.luat.phep[b]; return p ? `Có ${show(p)} ngày phép mỗi tháng. Nghỉ thêm nửa ngày mất một nửa chuyên cần, thêm từ 1 ngày mất hết.` : "Không có ngày phép. Nghỉ nửa ngày mất một nửa chuyên cần, nghỉ từ 1 ngày mất hết."; };
 const luatCard = (bs) => `<div class="card"><div class="hd"><h2>Ngày phép, chuyên cần, đi trễ</h2><button class="sm" data-a="luat">Sửa luật</button></div>${bs.map((b) => `<p><b>${esc(BP[b].ten)}:</b> ${luatTxt(b)}</p>`).join("")}<p style="margin-bottom:0"><b>Đi trễ:</b> trừ ${vnd(S.luat.tre)} mỗi lần.</p></div>`;
-function boPhan(t, bs) { const L = rows(KYX).filter((r) => bs.includes(r.bp)); return top(t, bAdd) + lockNote() + stats(L) + bs.map((b) => { const x = L.filter((r) => r.bp === b); return `<div class="card"><h2>${esc(BP[b].ten)} (${x.length})</h2>${table(x)}</div>`; }).join("") + luatCard(bs) + bs.map(kpiCard).join(""); }
+function boPhan(t, bs) { const L = rows(KYX).filter((r) => bs.includes(r.bp)); return top(t, bAdd) + lockNote() + stats(L) + bs.map((b) => { const x = L.filter((r) => r.bp === b); return `<div class="card"><h2>${esc(BP[b].ten)} (${x.length})</h2>${table(x)}</div>`; }).join("") + (bs.includes("quanly") ? khoCard() : "") + luatCard(bs) + bs.map(kpiCard).join(""); }
+function khoCard() {
+  const t = KHO?.th?.[KYX], dm = (d) => d.slice(8) + "/" + d.slice(5, 7); if (!t) return `<div class="card"><h2>Kiểm kho mỗi ngày</h2><p class="note" style="margin:0">${KHO ? "Tháng này chưa có số kiểm kho." : "Chưa lấy được số kiểm kho."}</p></div>`;
+  const N = t.ngay.filter((x) => !x.mien), T = t.tong || { phai: N.length, du: N.filter((x) => x.xong >= x.phai).length, thieu: N.filter((x) => x.xong > 0 && x.xong < x.phai).length, khong: N.filter((x) => !x.xong && x.phai).length, dem: add(t.ngay, "dem"), lech: add(t.ngay, "lech") };
+  const cuoi = t.ngay.reduce((a, x) => x.n > a ? x.n : a, ""), cu = KYX === now() && (Date.now() - Date.parse(cuoi + "T18:00:00+07:00")) / 864e5 > 3;
+  return `<div class="card"><div class="hd"><h2>Kiểm kho mỗi ngày</h2><span class="note">Số tới ngày ${dm(cuoi)}</span></div>${cu ? '<div class="warn">Đã hơn 3 ngày chưa có số kiểm kho mới.</div>' : ""}<div class="stats">${stat("Ngày phải kiểm", show(T.phai))}${stat("Kiểm đủ", show(T.du))}${stat("Kiểm thiếu mã", show(T.thieu))}${stat("Không kiểm", show(T.khong))}${stat("Mã lệch", show(T.lech), "Trong " + show(T.dem) + " mã đã đếm" + (T.xl3 == null ? "" : ", xử lý trong 3 ngày: " + show(T.xl3)))}</div>
+   <details><summary>Xem từng ngày</summary><div class="scroll"><table class="stack"><thead><tr><th>Ngày</th><th>Đã kiểm / phải kiểm</th><th>Mã lệch</th><th>Tính KPI</th></tr></thead><tbody>${[...t.ngay].sort((a, b) => a.n < b.n ? 1 : -1).map((x) => `<tr><td><b>${dm(x.n)}</b></td><td data-l="Đã kiểm / phải kiểm">${show(x.xong)} / ${show(x.phai)}</td><td data-l="Mã lệch">${show(x.lech)}</td><td data-l="Tính KPI">${x.mien ? "Không, được miễn" : "Có"}</td></tr>`).join("")}</tbody></table></div></details><p class="note" style="margin:12px 0 0">Máy tự lấy từ file kiểm kho mỗi chiều. Chỉ để xem, chưa tự trừ tiền KPI của ai.</p></div>`;
+}
 function bhxh() {
   const san = sanOf(KYX), C = S.chot[KYX], ids = C ? C.r.map((r) => r.id) : null, L = (C ? S.nv.filter((e) => ids.includes(e.id)) : active(KYX)).map((e) => ({ e, b: eff(e.bh, KYX) || { co: false, muc: null }, r: C ? C.r.find((r) => r.id === e.id) : calc(e, KYX) })), A = L.filter((x) => x.b.co), low = san ? A.filter((x) => (x.b.muc ?? 0) < san.muc) : [];
   const a = A.reduce((s, x) => s + x.r.bhn, 0), c = A.reduce((s, x) => s + x.r.bhc, 0);
