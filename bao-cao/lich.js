@@ -92,6 +92,6 @@ const MKT = (() => {
   }
   const bam = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   const thuVideo = (p, t) => p.it.filter((x) => x.l === "vh" && !x.trung && tuanOf(x.ng) === t).sort((a, b) => bam(a.id + t) - bam(b.id + t)).slice(0, M.thuVideo);
-  return { M, LOAI, TAM, khoaNV, khoaGD, gui, tai, gom, thang, tuanCua, cho, thuVideo, tinhDuoc, tienYT, chuanLink, soLink, tuanOf, ngayOf, gioOf, cong, dmy, thuT, lamTuan, kip, mo, ub, b64 };
+  return { M, LOAI, TAM, idNV, khoaNV, khoaGD, gui, tai, gom, thang, tuanCua, cho, thuVideo, tinhDuoc, tienYT, chuanLink, soLink, tuanOf, ngayOf, gioOf, cong, dmy, thuT, lamTuan, kip, mo, ub, b64 };
 })();
 if (typeof module !== "undefined") module.exports = MKT;

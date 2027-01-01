@@ -46,7 +46,7 @@ main{max-width:680px;margin:0 auto;padding:16px 16px 60px}
 <div id="app" class="hide"><header><div><h1 id="ten"></h1><span id="hn"></span></div><button class="sm" data-a="thoat">Đăng xuất</button></header>
  <nav id="nav"></nav><main id="main"></main></div>
 <datalist id="sp"></datalist><div class="toast" id="toast" role="status"></div>
-<script src="lich.js?v=1"></script>
+<script src="lich.js?v=2"></script>
 <script>
 "use strict";
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -165,7 +165,9 @@ document.addEventListener("input", (ev) => { if (ev.target.closest("#fkh")) tong
 document.addEventListener("change", (ev) => { if (ev.target.closest("#fkh")) ghiNhap({ ...nhap(), ...docKH() }); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && ME && P && (TAB === "kq" || (TAB === "nay" && !["iu", "isp", "tk"].some((x) => $("#" + x)?.value)))) tai(); });
 $("#fL").addEventListener("submit", async (ev) => { ev.preventDefault(); const b = $("#bL"); b.disabled = true; b.textContent = "Đang mở…"; $("#mL").textContent = ""; try { await login($("#u").value, $("#p").value); $("#p").value = ""; start(); } catch (e) { $("#mL").textContent = e.message; } b.disabled = false; b.textContent = "Đăng nhập"; });
-try { ME = JSON.parse(localStorage.getItem("bc27")); } catch {} if (ME?.k) start();
+try { ME = JSON.parse(localStorage.getItem("bc27")); } catch {}
+// Người đã nghỉ việc (mã trong tk.json, mục nghi) thì tự thoát khỏi điện thoại đang đăng nhập. Mất mạng thì bỏ qua
+if (ME?.k) { start(); fetch("tk.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()).then(async (j) => { if (j.nghi?.includes(await MKT.idNV(ME.ma))) { localStorage.removeItem("bc27"); location.reload(); } }).catch(() => {}); }
 </script>
 </body>
 </html>

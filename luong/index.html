@@ -83,7 +83,7 @@ dialog::backdrop{background:rgba(5,15,35,.55)}
 <div class="app hide" id="app"><aside id="nav" aria-label="Trả lương"></aside><main id="main"></main></div>
 <dialog id="dlg"></dialog><div class="toast" id="toast" role="status"></div>
 <input type="file" id="file" accept=".json,application/json" class="hide">
-<script src="../bao-cao/lich.js?v=1"></script>
+<script src="../bao-cao/lich.js?v=2"></script>
 <script>
 "use strict";
 {
@@ -187,8 +187,9 @@ function dien(c, p) {
   if (!o.bh.san.length) o.bh.san = p.bh.san; return o;
 }
 // Luật mới Claude đưa lên: mỗi bản chỉ áp một lần, sau đó anh sửa gì thì giữ theo anh
-const docBan = (d) => ({ U: (Array.isArray(d.capNhat) ? d.capNhat : []).filter((u) => KY.test(u.ky)).map((u) => ({ e: S.nv.find((e) => u.ma && e.ma === u.ma), ky: u.ky, m: mucSach(u.muc || {}), ghi: u.ghi === undefined ? null : T(u.ghi, 400) })).filter((u) => u.e), K: (Array.isArray(d.capNhatKpi) ? d.capNhatKpi : []).filter((u) => KY.test(u.ky) && BP[u.bp]).map((u) => ({ bp: u.bp, ky: u.ky, k: kpiSach(u) })) });
-const chayBan = ({ U, K }) => { for (const u of U) { u.e.muc[u.ky] = u.m; if (u.ghi != null) u.e.ghi = u.ghi; } for (const u of K) { S.kpi[u.bp] ||= { quy: 0, cach: "ty_le", tc: [] }; (S.kpi[u.bp].tu ||= {})[u.ky] = u.k; } };
+const docBan = (d) => ({ U: (Array.isArray(d.capNhat) ? d.capNhat : []).filter((u) => KY.test(u.ky)).map((u) => ({ e: S.nv.find((e) => u.ma && e.ma === u.ma), ky: u.ky, m: mucSach(u.muc || {}), ghi: u.ghi === undefined ? null : T(u.ghi, 400) })).filter((u) => u.e), K: (Array.isArray(d.capNhatKpi) ? d.capNhatKpi : []).filter((u) => KY.test(u.ky) && BP[u.bp]).map((u) => ({ bp: u.bp, ky: u.ky, k: kpiSach(u) })),
+  N: (Array.isArray(d.nghiViec) ? d.nghiViec : []).map((u) => ({ e: S.nv.find((e) => u.ma && e.ma === u.ma), tu: KY.test(u.tu) ? u.tu : null })).filter((u) => u.e) }); // nghiViec: nghỉ việc từ tháng nào, tu null là đi làm lại
+const chayBan = ({ U, K, N }) => { for (const u of N) u.e.nghi = u.tu; for (const u of U) { u.e.muc[u.ky] = u.m; if (u.ghi != null) u.e.ghi = u.ghi; } for (const u of K) { S.kpi[u.bp] ||= { quy: 0, cach: "ty_le", tc: [] }; (S.kpi[u.bp].tu ||= {})[u.ky] = u.k; } };
 let MOI = "";
 function apBan(L) {
   let n = 0; for (const d of L || []) { if (S.da.includes(d.id)) continue; const x = docBan(d); // đã nạp bằng tệp trước đó thì chỉ đánh dấu
@@ -337,10 +338,10 @@ function bhxh() {
     <div class="card"><div class="hd"><h2>Từng nhân viên</h2>${san ? `<span class="note">Mức sàn tháng này ${vnd(san.muc)}</span>` : ""}</div><div class="scroll"><table class="stack"><thead><tr><th>Nhân viên</th><th>Mức đóng</th><th>Nhân viên đóng</th><th>Công ty đóng</th><th>Tổng</th></tr></thead><tbody>${L.map(({ e, b, r }) => `<tr><td><b>${esc(e.ten)}</b><small>${esc(BP[e.bp].ten)}</small>${b.co ? "" : '<span class="tag y">Chưa tham gia</span>'}${C ? "" : `<div style="margin-top:6px"><button class="sm" data-a="bh" data-id="${esc(e.id)}">Sửa mức đóng</button></div>`}</td><td data-l="Mức đóng">${b.co ? vnd(b.muc) : "—"}</td><td data-l="Nhân viên đóng">${b.co ? vnd(r.bhn) : "—"}</td><td data-l="Công ty đóng">${b.co ? vnd(r.bhc) : "—"}</td><td data-l="Tổng">${b.co ? vnd(r.bhn + r.bhc) : "—"}</td></tr>`).join("")}</tbody></table></div><p class="note" style="margin:12px 0 0">Mức đóng nhập riêng, không tự lấy theo lương. Chỉ gồm các bộ phận trên trang này, chưa có giám đốc và nhân viên kinh doanh.</p></div>`;
 }
 /* ===== Duyệt báo cáo marketing: đọc báo cáo nhân viên gửi, giám đốc bấm Đạt hoặc Làm lại ===== */
-const bcNV = () => S.nv.filter((e) => e.bp === "mkt" && e.ma && !(e.nghi && e.nghi <= now()));
+const bcTat = () => S.nv.filter((e) => e.bp === "mkt" && e.ma), conLam = (e, ky) => !(e.nghi && e.nghi <= ky), bcNV = (ky = now()) => bcTat().filter((e) => conLam(e, ky)); // người đã nghỉ vẫn xem được báo cáo các tháng còn làm
 async function taiBC() {
-  if (BCDANG || !DKNV || !bcNV().length) return; BCDANG = true;
-  try { if (!BCURL) BCURL = (await (await fetch("../gt.json?t=" + Date.now(), { cache: "no-store" })).json()).url; const L = []; for (const e of bcNV()) L.push({ ma: e.ma, k: NVK[e.ma] ||= await DKNV(e.ma) }); BC = { P: MKT.gom(await MKT.tai(BCURL, L, GDK)), th: {}, n: 0 }; BCLOI = ""; BCLUC = new Date(); dongBoMuc().catch(console.error); }
+  if (BCDANG || !DKNV || !bcTat().length) return; BCDANG = true;
+  try { if (!BCURL) BCURL = (await (await fetch("../gt.json?t=" + Date.now(), { cache: "no-store" })).json()).url; const L = []; for (const e of bcTat()) L.push({ ma: e.ma, k: NVK[e.ma] ||= await DKNV(e.ma) }); BC = { P: MKT.gom(await MKT.tai(BCURL, L, GDK)), th: {}, n: 0 }; BCLOI = ""; BCLUC = new Date(); dongBoMuc().catch(console.error); }
   catch (e) { console.error(e); BCLOI = e.message; } finally { BCDANG = false; }
   if (!D.open) render();
 }
@@ -348,16 +349,16 @@ const guiQD = async (ma, o) => { const u = NVK[ma] ||= await DKNV(ma); await MKT
 // Cho nhân viên thấy chỉ tiêu đang áp dụng và số video hài của cả nhóm
 async function dongBoMuc() {
   if (!BC) return; const ky = now() < "2027-01" ? "2027-01" : now(), k = kpiOf("mkt", ky); if (!coCat(k)) return; const c = (id) => k.tc.find((x) => x.id === id)?.mt ?? 0, T = bcThang(now());
-  for (const [ma, p] of Object.entries(BC.P)) { const m = { t: "mt", ky: now(), anh: c("boanh"), hai: c("vhai"), nhom: T[ma].hai, bac: bacOf(k) }, cu = p.mt && { t: "mt", ky: p.mt.ky, anh: p.mt.anh, hai: p.mt.hai, nhom: p.mt.nhom, bac: p.mt.bac }; if (giong(m, cu)) continue; await guiQD(ma, m); p.mt = m; }
+  for (const { ma } of bcNV()) { const p = BC.P[ma]; if (!p) continue; const m = { t: "mt", ky: now(), anh: c("boanh"), hai: c("vhai"), nhom: T[ma].hai, bac: bacOf(k) }, cu = p.mt && { t: "mt", ky: p.mt.ky, anh: p.mt.anh, hai: p.mt.hai, nhom: p.mt.nhom, bac: p.mt.bac }; if (giong(m, cu)) continue; await guiQD(ma, m); p.mt = m; }
 }
-const soCho = () => BC ? Object.entries(BC.P).reduce((a, [ma, p]) => a + MKT.cho(p, ma).length, 0) : 0;
+const soCho = () => BC ? bcNV().reduce((a, { ma }) => a + (BC.P[ma] ? MKT.cho(BC.P[ma], ma).length : 0), 0) : 0;
 const lk = (u, t) => { const h = MKT.chuanLink(u); return h ? `<a href="${esc(h)}" target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere">${esc(t || MKT.soLink(u).slice(0, 70))}</a>` : ""; };
 const tenNV = (ma) => S.nv.find((e) => e.ma === ma)?.ten || ma, nut = (a, ma, id, t, c = "") => `<button class="sm ${c}" data-a="${a}" data-id="${esc(ma)}|${esc(id)}">${t}</button>`;
 function baoCaoMkt() {
   const hd = top("Duyệt báo cáo", '<button data-a="taiBC">Tải lại</button>'); if (!BC) return hd + `<div class="warn">${esc(BCLOI || "Đang tải báo cáo…")}</div>`;
-  const T = bcThang(KYX), nay = MKT.ngayOf(new Date().toISOString()), Nay = bcThang(nay.slice(0, 7)), t = MKT.tuanOf(nay), iso = new Date().toISOString(), ds = bcNV().filter((e) => BC.P[e.ma]), k = kpiOf("mkt", KYX), mt = (id) => k?.tc.find((x) => x.id === id)?.mt;
-  const the = ds.map((e) => { const p = BC.P[e.ma], x = Nay[e.ma].nay, w = MKT.tuanCua(p, t, iso), b = T[e.ma], nghi = !x?.phai, st = x?.kip ? ["", `Đã nộp lúc ${MKT.gioOf(x.it[0].luc)}`] : x?.it.length ? ["r", "Nộp trễ"] : nghi ? ["", "Hôm nay nghỉ"] : x.het ? ["r", "KHÔNG NỘP HÔM NAY"] : ["y", "Chưa nộp, hạn 18:00"], r = active(KYX).includes(e) ? calc(e, KYX) : null, o = (l, v) => `<tr><td>${l}</td><td><b>${v}</b></td></tr>`;
-    return `<div class="card"><div class="hd"><h2>${esc(e.ten)}</h2><span class="tag ${st[0]}">${st[1]}</span></div><table><tbody>${o("Kế hoạch tuần này", w.nghi ? "Tuần nghỉ" : !w.kh ? '<span class="err">Chưa có</span>' : w.kip ? `${w.xong}/${w.phai} việc (${show(w.pct)}%)` : '<span class="err">Nộp trễ, 0 đồng</span>')}${o("Bộ ảnh đạt", show(b.anh) + (mt("boanh") ? "/" + show(mt("boanh")) : ""))}${o("Video hàng hóa", show(b.vh))}${o("Video kịch hài, cả nhóm", show(b.hai) + (mt("vhai") ? "/" + show(mt("vhai")) : ""))}${o("Báo cáo đúng hạn tới nay", `${b.bc}/${b.bcToi}`)}${o(`KPI tạm tính tháng ${kyT(KYX)}`, KYX < "2027-01" ? "Tính từ 01/2027" : r ? vnd(r.kpi) : "—")}</tbody></table></div>`; }).join("");
+  const T = bcThang(KYX), nay = MKT.ngayOf(new Date().toISOString()), Nay = bcThang(nay.slice(0, 7)), t = MKT.tuanOf(nay), iso = new Date().toISOString(), ds = bcNV(KYX).filter((e) => BC.P[e.ma]), k = kpiOf("mkt", KYX), mt = (id) => k?.tc.find((x) => x.id === id)?.mt;
+  const the = ds.map((e) => { const p = BC.P[e.ma], x = Nay[e.ma].nay, w = MKT.tuanCua(p, t, iso), b = T[e.ma], nghi = !x?.phai, off = !conLam(e, now()), st = off ? ["r", "Đã nghỉ việc"] : x?.kip ? ["", `Đã nộp lúc ${MKT.gioOf(x.it[0].luc)}`] : x?.it.length ? ["r", "Nộp trễ"] : nghi ? ["", "Hôm nay nghỉ"] : x.het ? ["r", "KHÔNG NỘP HÔM NAY"] : ["y", "Chưa nộp, hạn 18:00"], r = active(KYX).includes(e) ? calc(e, KYX) : null, o = (l, v) => `<tr><td>${l}</td><td><b>${v}</b></td></tr>`;
+    return `<div class="card"><div class="hd"><h2>${esc(e.ten)}</h2><span class="tag ${st[0]}">${st[1]}</span></div><table><tbody>${off ? "" : o("Kế hoạch tuần này", w.nghi ? "Tuần nghỉ" : !w.kh ? '<span class="err">Chưa có</span>' : w.kip ? `${w.xong}/${w.phai} việc (${show(w.pct)}%)` : '<span class="err">Nộp trễ, 0 đồng</span>')}${o("Bộ ảnh đạt", show(b.anh) + (mt("boanh") ? "/" + show(mt("boanh")) : ""))}${o("Video hàng hóa", show(b.vh))}${o("Video kịch hài, cả nhóm", show(b.hai) + (mt("vhai") ? "/" + show(mt("vhai")) : ""))}${o("Báo cáo đúng hạn tới nay", `${b.bc}/${b.bcToi}`)}${o(`KPI tạm tính tháng ${kyT(KYX)}`, KYX < "2027-01" ? "Tính từ 01/2027" : r ? vnd(r.kpi) : "—")}</tbody></table></div>`; }).join("");
   const C = ds.flatMap((e) => MKT.cho(BC.P[e.ma], e.ma)), dg = (c) => { const x = c.x, tt = `<small>${esc(tenNV(c.ma))}, ${MKT.dmy(x.ng)}</small>`;
     if (c.loai === "yt") return `<tr><td><b>Ý tưởng: ${esc(x.lam)}</b><small>Cho: ${esc(x.sp)}. Hạn ${MKT.dmy(x.han)}. Cần đạt: ${show(x.so)} ${esc(x.dv)}.</small><small>Khác việc đang làm: ${esc(x.khac)}</small>${tt}<div class="row" style="margin-top:8px">${nut("bcYT", c.ma, x.id, "Xem và duyệt", "pri")}</div></td></tr>`;
     if (c.loai === "kq") { const can = BC.P[c.ma].qd[c.y.id].so ?? c.y.so; return `<tr><td><b>Làm xong ý tưởng: ${esc(c.y.lam)}</b><small>Đạt ${show(x.so)}/${show(can)} ${esc(c.y.dv)}. ${x.ng <= c.y.han ? "Đúng hạn" : "Trễ hạn"}.</small><div>${lk(x.u)}</div>${tt}<div class="row" style="margin-top:8px">${nut("bcDat", c.ma, x.id, "Đạt", "pri")}${nut("bcLai", c.ma, x.id, "Làm lại")}</div></td></tr>`; }
@@ -367,13 +368,13 @@ function baoCaoMkt() {
   return hd + (BCLOI ? `<div class="warn">${esc(BCLOI)}. Đang xem số tải lần trước.</div>` : "") + `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:0 18px">${the}</div>
    <div class="card"><h2>Chờ anh duyệt (${C.length})</h2>${C.length ? `<table><tbody>${C.map(dg).join("")}</tbody></table>` : '<p class="note" style="margin:8px 0 0">Không có việc nào chờ duyệt.</p>'}</div>
    <div class="card"><h2>Kiểm thử video hàng hóa (${vh.length})</h2><p class="note">Mỗi tuần máy chọn 5 video của mỗi bạn cho anh mở xem. Cẩu thả hoặc sai hàng thì bấm Loại: video không tính và trừ KPI.</p>${vh.length ? `<table><tbody>${vh.map(({ ma, x }) => `<tr><td><b>${esc(x.sp)}</b><div>${lk(x.u)}</div><small>${esc(tenNV(ma))}, ${MKT.dmy(x.ng)}</small><div class="row" style="margin-top:8px">${nut("bcDat", ma, x.id, "Ổn")}${nut("bcLoai", ma, x.id, "Loại")}</div></td></tr>`).join("")}</tbody></table>` : ""}</div>${ls}
-   <div class="card"><div class="hd"><h2>Đăng nhập cho nhân viên</h2><button class="sm" data-a="bcNghi">Đặt ngày nghỉ</button></div><p>Gửi link và mật khẩu cho từng bạn qua Zalo riêng.</p>${TKM.map((x) => `<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)"><span><b>${esc(tenNV(x.ma))}</b><br>Tên: ${esc(x.user)}, mật khẩu: ${esc(x.pass)}</span><button class="sm" data-a="bcChep" data-id="${esc(x.ma)}">Chép để gửi</button></div>`).join("")}</div>`;
+   <div class="card"><div class="hd"><h2>Đăng nhập cho nhân viên</h2><button class="sm" data-a="bcNghi">Đặt ngày nghỉ</button></div><p>Gửi link và mật khẩu cho từng bạn qua Zalo riêng.</p>${TKM.filter((x) => bcNV().some((e) => e.ma === x.ma)).map((x) => `<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)"><span><b>${esc(tenNV(x.ma))}</b><br>Tên: ${esc(x.user)}, mật khẩu: ${esc(x.pass)}</span><button class="sm" data-a="bcChep" data-id="${esc(x.ma)}">Chép để gửi</button></div>`).join("")}</div>`;
 }
 /* ===== Tổng quan marketing: một bảng xem cả nhóm, số tự lấy từ báo cáo nhân viên gửi ===== */
 const TQ_PHUT = 2;
 function tqSo(ky) {
   const T = bcThang(ky), nay = MKT.ngayOf(new Date().toISOString()), t = MKT.tuanOf(nay), iso = new Date().toISOString(), k = kpiOf("mkt", ky), mt = (id) => k?.tc.find((x) => x.id === id)?.mt;
-  return bcNV().filter((e) => BC.P[e.ma]).map((e) => {
+  return bcNV(ky).filter((e) => BC.P[e.ma]).map((e) => {
     const p = BC.P[e.ma], b = T[e.ma], x = ky === nay.slice(0, 7) ? b.nay : null, w = MKT.tuanCua(p, t, iso), r = active(ky).includes(e) ? calc(e, ky) : null, dem = (L, l) => L.filter((i) => i.l === l && !i.trung).length;
     const hom = !x ? "—" : x.kip ? "Đúng hạn " + MKT.gioOf(x.it[0].luc) : x.it.length ? "Nộp trễ" : !x.phai ? "Ngày nghỉ" : x.het ? "Không nộp" : "Chưa nộp, hạn 18:00";
     return { e, b, hom, homC: !x ? "" : x.kip || !x.phai ? "" : x.it.length || x.het ? "r" : "y", homSo: x ? x.it.filter((i) => !i.trung).length : 0,
