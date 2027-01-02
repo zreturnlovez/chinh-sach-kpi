@@ -78,8 +78,14 @@ async function layAnh() {
 const gui = (o) => MKT.gui(URL_BC, ME.ma, MKT.ub(ME.k), o);
 async function start() { $("#login").classList.add("hide"); $("#app").classList.remove("hide"); $("#ten").textContent = ME.ten; $("#sp").innerHTML = ME.sp.map((s) => `<option value="${esc(s)}">`).join(""); ve(); await tai(); }
 
-/* Tuần đang phải lập kế hoạch: tuần này nếu chưa nộp và còn hạn, không thì tuần sau */
-const tuanKH = () => { const t = MKT.tuanOf(hnay()), w = MKT.tuanCua(P, t, nayISO()); return !w.nghi && !w.kh ? t : MKT.cong(t, 7); };
+/* Tuần đang phải lập kế hoạch: tuần này nếu chưa nộp (trễ vẫn nộp được), còn từ ngày làm cuối tuần thì chuyển sang tuần sau. Tuần trước 2027 không tính KPI */
+const TU_TUAN = "2027-01-01";
+const tuanKH = () => { const t = MKT.tuanOf(hnay()), w = MKT.tuanCua(P, t, nayISO()); return !w.nghi && !w.kh && t >= TU_TUAN && !(w.het && hnay() >= w.cuoi) ? t : MKT.cong(t, 7); };
+// Thẻ nhắc: thiếu kế hoạch tuần này, hoặc đã tới ngày làm cuối tuần mà chưa có kế hoạch tuần sau
+function nhacKH(w) {
+  const t = tuanKH(), k = MKT.tuanCua(P, t, nayISO()); if (k.nghi || k.kh || (t !== w.t && !w.nghi && hnay() < w.cuoi)) return "";
+  return `<div class="big y"><b>${t === w.t ? "Tuần này chưa có kế hoạch" : `Lập kế hoạch tuần sau (${MKT.dmy(t)} đến ${MKT.dmy(MKT.cong(t, 6))})`}</b>${k.het ? "" : `Hạn 9:00 ${MKT.thuT(k.lam[0])} ${MKT.dmy(k.lam[0])}.<br>`}<button class="sm" data-a="tab" data-id="kh" style="margin-top:8px">Lập kế hoạch</button></div>`;
+}
 // Lời chỉ dẫn từng loại việc: [dòng nhỏ dưới nút, hướng dẫn khi chọn]
 const HD = {
   anh: ["Đủ 5 tấm một sản phẩm", "Làm đủ 5 tấm cho <b>một sản phẩm</b>, bỏ chung một thư mục, rồi dán link thư mục đó. Anh Tuấn duyệt Đạt thì mới tính."],
@@ -96,7 +102,7 @@ function tNay() {
   const plan = (w.d || []).map((k, i) => ({ ...k, i })).filter((k) => k.k === (L === "vh" ? "v" : "k")), can = L === "vh" || L === "k";
   const lai = P.it.filter((i) => i.qd === "lai" && !P.it.some((j) => j.l === i.l && j.sp === i.sp && j.luc > i.luc)).slice(-10);
   return `<div class="big ${st[0]}"><b>${st[1]}</b>${st[2]}</div>
-  ${!w.nghi && !w.kh ? `<div class="big y"><b>Tuần này chưa có kế hoạch</b><button class="sm" data-a="tab" data-id="kh" style="margin-top:8px">Lập kế hoạch</button></div>` : ""}
+  ${nhacKH(w)}
   ${lai.length ? `<div class="card"><h2>Cần làm lại</h2>${lai.map((i) => dong(i)).join("")}<p class="note">Sửa xong thì thêm vào báo cáo hôm nay như việc mới.</p></div>` : ""}
   <div class="card"><h2>Mỗi ngày làm 2 bước</h2><ol class="b3"><li>Chọn việc đã làm xong, dán link, bấm <b>Thêm vào báo cáo</b>. Nhiều việc thì làm lại bước này từng việc.</li><li>Trước 18:00 kéo xuống dưới, bấm nút xanh <b>Nộp báo cáo</b>. Chưa bấm là chưa nộp.</li></ol></div>
   <div class="card"><h2>Bước 1: Hôm nay làm xong việc gì?</h2><div class="chips">${Object.entries(MKT.LOAI).map(([k, t]) => `<button data-a="loai" data-id="${k}" class="${k === L ? "cur" : ""}">${t}<small>${HD[k][0]}</small></button>`).join("")}</div><div class="hd">${HD[L][1]}</div>
@@ -109,7 +115,7 @@ function tNay() {
   <div class="card"><h2>Bước 2: Xem lại rồi nộp (${n.it.length} việc)</h2>${n.it.map((i, k) => dong(i, `<button class="sm" data-a="bo" data-id="${k}">Bỏ</button>`)).join("") || '<p class="note">Chưa có việc nào. Làm bước 1 ở trên trước, nút Nộp báo cáo mới bấm được.</p>'}
    <label style="margin-top:12px">Hôm nay còn thiếu việc gì, vì sao, ngày nào làm bù (đủ hết thì bỏ trống)<textarea id="gc" maxlength="500" placeholder="Ví dụ: thiếu 1 video vì hết hàng mẫu, mai làm bù">${esc(n.gc)}</textarea></label><div class="err" id="e2" role="status"></div><button class="pri" data-a="nop" ${n.it.length ? "" : "disabled"}>Nộp báo cáo</button></div>
   ${da.length ? `<div class="card"><h2>Đã nộp hôm nay (${da.length})</h2>${da.map((i) => dong(i)).join("")}</div>` : ""}
-  ${!w.nghi && w.cuoi === d ? `<div class="card"><h2>Tổng kết tuần</h2>${w.tk ? `<p>Đã nộp lúc ${MKT.gioOf(w.tk.luc)}.</p>` : `<p class="note">Hạn 18:00 hôm nay. Kế hoạch đang đạt ${show(w.pct)}%.</p><label>Tuần này đạt gì, thiếu gì, tuần sau sửa thế nào<textarea id="tk" maxlength="600"></textarea></label><div class="err" id="e3" role="status"></div><button class="pri" data-a="nopTK">Nộp tổng kết tuần</button>`}</div>` : ""}`;
+  ${!w.nghi && w.t >= TU_TUAN && w.cuoi === d ? `<div class="card"><h2>Tổng kết tuần</h2>${w.tk ? `<p>Đã nộp lúc ${MKT.gioOf(w.tk.luc)}.</p>` : `<p class="note">Hạn 18:00 hôm nay. Kế hoạch đang đạt ${show(w.pct)}%.</p><label>Tuần này đạt gì, thiếu gì, tuần sau sửa thế nào<textarea id="tk" maxlength="600"></textarea></label><div class="err" id="e3" role="status"></div><button class="pri" data-a="nopTK">Nộp tổng kết tuần</button>`}</div>` : ""}`;
 }
 function tKH() {
   const t0 = MKT.tuanOf(hnay()), W = [t0, MKT.cong(t0, 7)].map((t) => MKT.tuanCua(P, t, nayISO())).filter((w) => w.kh), t = tuanKH(), w = MKT.tuanCua(P, t, nayISO()), n = nhap();
