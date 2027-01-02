@@ -28,11 +28,11 @@ main{max-width:680px;margin:0 auto;padding:16px 16px 60px}
 .tt{background:var(--navy);color:#fff;border:0}.tt span{display:block;color:#c5d3ee}.tt b{display:block;font-size:34px;line-height:1.2;font-weight:800;font-variant-numeric:tabular-nums}
 .y{background:var(--asoft);color:var(--aink);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:15px}
 .d{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}.d:last-child{border:0}.d b{white-space:nowrap;font-variant-numeric:tabular-nums}.d small{display:block;color:var(--mute);font-size:13px}.d.t{font-weight:800}.d.tr b{color:var(--bad)}
-.note{font-size:14px;color:var(--mute)}a.nut{display:block;text-align:center;background:var(--pri);color:#fff;text-decoration:none;border-radius:12px;padding:12px;font-weight:700;margin-bottom:14px}
+.note{font-size:14px;color:var(--mute)}a.dmk{display:inline-block;color:#fff;border:1px solid #ffffff66;border-radius:12px;padding:9px 12px;text-decoration:none;font-weight:600;font-size:14px;margin-bottom:6px}header>div:last-child{text-align:right}a.nut{display:block;text-align:center;background:var(--pri);color:#fff;text-decoration:none;border-radius:12px;padding:12px;font-weight:700;margin-bottom:14px}
 </style>
 </head>
 <body>
-<header><div><h1 id="ten">Lương của tôi</h1><span id="bp"></span></div><button class="sm" id="out">Đăng xuất</button></header>
+<header><div><h1 id="ten">Lương của tôi</h1><span id="bp"></span></div><div><a class="sm dmk" href="../#doi-mat-khau">Đổi mật khẩu</a> <button class="sm" id="out">Đăng xuất</button></div></header>
 <main id="main"><div class="card">Đang mở…</div></main>
 <script>
 "use strict";
@@ -55,7 +55,7 @@ async function chay() {
 }
 const d = (t, v, c = "", s = "") => `<div class="d ${c}"><span>${t}${s ? `<small>${s}</small>` : ""}</span><b>${v}</b></div>`, tru = (t, n, s) => n ? d(t, "-" + vnd(n), "tr", s) : "";
 function ve() {
-  const mk = ME.mkt ? '<a class="nut" href="../bao-cao/">Nộp báo cáo marketing</a>' : "";
+  const mk = ME.mkt ? '<a class="nut" href="../bao-cao/">Nộp báo cáo marketing</a><p class="note" style="margin:-6px 0 14px">Trang báo cáo vẫn dùng mật khẩu công ty cấp lúc đầu, kể cả khi bạn đã đổi mật khẩu xem lương.</p>' : "";
   if (!KY) { $("#main").innerHTML = mk + '<div class="card"><h2>Chưa có bảng lương</h2><p class="note">Công ty chưa đưa số lên. Mời xem lại sau.</p></div>'; return; }
   const x = P.th.find((t) => t.ky === KY), treo = x.thieu.length; $("#bp").textContent = x.bp;
   $("#main").innerHTML = mk + `<label>Tháng<select id="ky">${P.th.map((t) => `<option value="${t.ky}"${t.ky === KY ? " selected" : ""}>Tháng ${kyT(t.ky)}${t.khoa ? "" : " (tạm tính)"}</option>`).join("")}</select></label>
@@ -68,6 +68,8 @@ function ve() {
 }
 document.addEventListener("change", (e) => { if (e.target.id === "ky") { KY = e.target.value; ve(); } });
 $("#out").addEventListener("click", ra);
+// còn phiên thì trang chính chuyển ngược về đây, nên xóa phiên trước khi mở form đổi mật khẩu
+$(".dmk").addEventListener("click", () => { sessionStorage.removeItem("kpi27_u"); sessionStorage.removeItem("kpi27_s"); });
 chay().catch((e) => { console.error(e); $("#main").innerHTML = `<div class="card"><p><b>${esc(e.message)}</b></p><button onclick="location.reload()">Thử lại</button></div>`; });
 </script>
 </body>
