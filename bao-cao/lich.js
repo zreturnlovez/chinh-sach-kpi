@@ -4,7 +4,7 @@
 "use strict";
 const MKT = (() => {
   // Mức có thể đổi nhanh
-  const M = { gioBC: "18:00", gioKH: "09:00", videoMoiNgay: 3, soTam: 5, thuVideo: 5, muc: { de: 0, vua: 100000, kho: 200000 } };
+  const M = { gioBC: "18:00", gioKH: "09:00", videoMoiNgay: 3, soTam: 5, thuVideo: 5, muc: { de: 0, vua: 100000, kho: 200000 }, cachMa: 30, cachTu: "2027-01-04" }; // cachMa: mỗi mã cách nhau ít nhất 30 ngày mới được tính video hàng hóa, anh duyệt 02/01/2027, áp từ cachTu
   const LE = ["2027-01-01", "2027-04-30", "2027-05-01", "2027-09-02"]; // nghỉ lễ cố định, giám đốc bật tắt được từng ngày
   const LOAI = { anh: "Bộ ảnh", vh: "Video hàng hóa", hai: "Video kịch hài", ed: "Video đã edit", k: "Việc khác" };
   const TAM = ["Ảnh chính nền sạch", "Bao bì, thông tin trên nhãn", "Quy cách thùng, kích thước", "Đang sử dụng", "Có giá hoặc điểm nổi bật"];
@@ -43,6 +43,9 @@ const MKT = (() => {
   const soLink = (u) => { const c = chuanLink(u); return c && c.replace(/^https?:\/\/(www\.|m\.|web\.)?/, "").replace(/\/(?=\?|$)/, ""); };
   // "Video đã edit" chỉ ghi nhận công việc, không tính tiền. Cùng một link, sau khi đăng vẫn nộp được ở mục video, nên không xét trùng chéo
   const maLink = (x) => { const s = soLink(x.u); return s && (x.l === "ed" ? "ed " : "") + s; };
+  const maSP = (s) => String(s || "").trim().replace(/\s+/g, " ").toUpperCase(), cachNgay = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+  // Ngày gần nhất mã này đã có video được tính, nếu chưa đủ 30 ngày. truoc: Map mã -> ngày
+  const ganNgay = (truoc, sp, ng) => { const d = truoc.get(maSP(sp)); return ng >= M.cachTu && d && cachNgay(d, ng) < M.cachMa ? d : null; };
   const nghiCua = (rows) => { const o = {}; for (const r of rows) if (r.gd && r.t === "n") o[r.ngay] = !!r.co; return (d) => o[d] ?? (thu(d) === 0 || LE.includes(d)); };
   const lamTuan = (t, nghi) => [0, 1, 2, 3, 4, 5, 6].map((i) => cong(t, i)).filter((d) => !nghi(d));
   const kip = (iso, ngay, gio) => vn(iso).slice(0, 16) < ngay + " " + gio || vn(iso).slice(0, 16) === ngay + " " + gio;
@@ -61,9 +64,11 @@ const MKT = (() => {
       } }
     // Link trùng (kể cả giữa hai bạn): chỉ tính lần nộp đầu, trừ khi lần đầu bị trả lại
     moi.sort((a, b) => a.luc < b.luc ? -1 : 1); for (const x of moi) { const s = maLink(x); if (thay.has(s)) x.trung = thay.get(s); else if (x.qd !== "lai" && x.qd !== "loai") thay.set(s, x); }
+    // Video hàng hóa trùng mã trong 30 ngày: chờ giám đốc bấm Đạt (ví dụ video anh giao) mới tính
+    const truoc = new Map(); for (const x of moi) { if (x.l !== "vh" || x.trung) continue; x.gan = ganNgay(truoc, x.sp, x.ng); if (tinhDuoc(x)) truoc.set(maSP(x.sp), x.ng); }
     return P;
   }
-  const tinhDuoc = (x) => !x.trung && x.qd !== "lai" && x.qd !== "loai" && (x.qd === "dat" || x.l === "vh" || x.l === "ed" || x.l === "k");
+  const tinhDuoc = (x) => !x.trung && x.qd !== "lai" && x.qd !== "loai" && (x.qd === "dat" || (x.l === "vh" && !x.gan) || x.l === "ed" || x.l === "k");
   function tuanCua(p, t, nay) { // kế hoạch và kết quả một tuần
     const lam = lamTuan(t, p.nghi), kh = p.kh[t], san = lam.length * M.videoMoiNgay; if (!lam.length) return { t, nghi: true };
     const kipKH = !!kh && kip(kh.luc, lam[0], M.gioKH), I = p.it.filter((x) => tuanOf(x.ng) === t), d = (kh?.d || []).map((k, i) => ({ ...k, lam: I.filter((x) => (x.l === "vh" ? "v" : x.l) === k.k && +x.kh === i && x.kh !== null && x.kh !== "" && tinhDuoc(x)).length }));
@@ -88,12 +93,12 @@ const MKT = (() => {
   }
   // Việc chờ giám đốc bấm
   function cho(p, ma) {
-    const L = p.it.filter((x) => (x.l === "anh" || x.l === "hai") && !x.qd && !x.trung).map((x) => ({ loai: x.l, ma, x }));
+    const L = p.it.filter((x) => (x.l === "anh" || x.l === "hai" || x.gan) && !x.qd && !x.trung).map((x) => ({ loai: x.l, ma, x }));
     for (const y of Object.values(p.yt)) { const q = p.qd[y.id]; if (!q) L.push({ loai: "yt", ma, x: y }); else if (q.kq === "dat" && !y.kq.some((k) => p.qd[k.id]?.kq === "dat")) { const k = y.kq[y.kq.length - 1]; if (k && !p.qd[k.id]) L.push({ loai: "kq", ma, x: k, y }); } }
     return L;
   }
   const bam = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
-  const thuVideo = (p, t) => p.it.filter((x) => x.l === "vh" && !x.trung && tuanOf(x.ng) === t).sort((a, b) => bam(a.id + t) - bam(b.id + t)).slice(0, M.thuVideo);
-  return { M, LOAI, TAM, idNV, khoaNV, khoaGD, gui, tai, gom, thang, tuanCua, cho, thuVideo, tinhDuoc, tienYT, chuanLink, soLink, maLink, tuanOf, ngayOf, gioOf, cong, dmy, thuT, lamTuan, kip, mo, ub, b64 };
+  const thuVideo = (p, t) => p.it.filter((x) => x.l === "vh" && !x.trung && !x.gan && tuanOf(x.ng) === t).sort((a, b) => bam(a.id + t) - bam(b.id + t)).slice(0, M.thuVideo);
+  return { M, LOAI, TAM, idNV, khoaNV, khoaGD, gui, tai, gom, thang, tuanCua, cho, thuVideo, tinhDuoc, tienYT, chuanLink, soLink, maLink, maSP, ganNgay, tuanOf, ngayOf, gioOf, cong, dmy, thuT, lamTuan, kip, mo, ub, b64 };
 })();
 if (typeof module !== "undefined") module.exports = MKT;
