@@ -388,7 +388,10 @@ function dayCard(k, T) {
    <details style="margin-top:10px"><summary><b>Bảng kê từng ngày</b></summary><div class="scroll"><table><thead><tr><th>Ngày</th><th>Doanh số</th><th>Lũy kế</th></tr></thead><tbody>${rows}</tbody></table></div></details>
    ${LIVE_LUC ? `<div class="note" style="margin-top:6px">Cập nhật lúc ${esc(LIVE_LUC)}</div>` : ""}</div>`;
 }
+// tài khoản bộ phận (marketing, kho, giao hàng, quản lý): gói ở luong/tk.json, trang xem riêng luong/cua-toi.html
+const findAcc = async (data, uh) => data.acc?.[uh] || (await getJ("demo.json").catch(() => ({}))).acc?.[uh] || (await getJ("luong/tk.json").catch(() => ({}))).acc?.[uh];
 async function open(payload, raw) {
+  if (payload.role === "bp") { location.replace("luong/cua-toi.html"); return; }
   if (payload.role === "gd") { // phần quản lý được khóa riêng, chỉ giám đốc mở được
     const app = await unseal(ub64(payload.appKey), await getJ("app.json"));
     document.open(); document.write(app); document.close(); return;
@@ -396,7 +399,7 @@ async function open(payload, raw) {
   ME = payload; setC(ME.cfg); if (ME.demo_lm) LM = ME.demo_lm; else await loadLive(); await loadMyGT(); $("#login").classList.add("hide"); $("#me").classList.remove("hide"); renderMe();
 }
 async function login(u, p) {
-  const data = await getJ("data.json"), uh = await uhash(u), e = data.acc?.[uh] || (await getJ("demo.json").catch(() => ({}))).acc?.[uh];
+  const data = await getJ("data.json"), uh = await uhash(u), e = await findAcc(data, uh);
   if (!e) throw new Error("Sai tên đăng nhập hoặc mật khẩu");
   const raw = await derive(p, ub64(e.s)); let payload;
   try { payload = JSON.parse(await unseal(raw, e)); } catch { throw new Error("Sai tên đăng nhập hoặc mật khẩu"); }
@@ -405,7 +408,7 @@ async function login(u, p) {
 }
 async function resume() {
   try { const ss = JSON.parse(sessionStorage.getItem("kpi27_s") || "null"), uh = sessionStorage.getItem("kpi27_u"); if (!ss || !uh) return;
-    const data = await getJ("data.json"), e = data.acc?.[uh] || (await getJ("demo.json").catch(() => ({}))).acc?.[uh]; if (!e) return; const raw = ub64(ss.k); await open(JSON.parse(await unseal(raw, e)), raw);
+    const data = await getJ("data.json"), e = await findAcc(data, uh); if (!e) return; const raw = ub64(ss.k); await open(JSON.parse(await unseal(raw, e)), raw);
   } catch { sessionStorage.clear(); }
 }
 const ring = (v) => { const R = 48, L = 2 * Math.PI * R, x = Math.max(0, Math.min(100, v)); return `<svg class="ring" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Điểm KPI ${n2(v)}"><circle cx="60" cy="60" r="${R}" fill="none" stroke="#13315c" stroke-width="12"/><circle cx="60" cy="60" r="${R}" fill="none" stroke="${x >= 90 ? "#f59e0b" : x >= 75 ? "#6ea0ff" : "#ea580c"}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${L * x / 100} ${L}" transform="rotate(-90 60 60)"/><text x="60" y="62" text-anchor="middle" font-size="28" font-weight="800">${Math.round(v)}</text><text x="60" y="82" text-anchor="middle" font-size="12" fill="#c8d6f0">điểm KPI</text></svg>`; };
