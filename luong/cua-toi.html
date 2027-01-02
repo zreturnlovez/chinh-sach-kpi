@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Lương của tôi</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Nhân viên các bộ phận (không gồm kinh doanh) tự xem lương. Đăng nhập ở trang chính. Tài khoản: tk.json. Số: nv.json nhánh luong-so, mỗi người một khóa. -->
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f6fb,#08111f);--card:light-dark(#ffffff,#0f1d37);--ink:light-dark(#0b1b33,#e8eefb);--mute:light-dark(#5b6b82,#9fb0cc);
+--line:light-dark(#dfe6f1,#22375c);--navy:#0b2545;--blue:light-dark(#1d4ed8,#6ea0ff);--pri:#1d4ed8;--bsoft:light-dark(#eaf1ff,#14284a);
+--acc:#f59e0b;--asoft:light-dark(#fff4dc,#3a2a0a);--aink:light-dark(#8a5a00,#ffd27a);--bad:light-dark(#b91c1c,#ff8a8a);--badsoft:light-dark(#fdecec,#3a1212)}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,Segoe UI,Arial,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;min-height:46px;font-weight:600}
+button.pri{background:var(--pri);border-color:var(--pri);color:#fff;width:100%}button.sm{min-height:38px;padding:5px 11px;font-size:14px}button:disabled{opacity:.55}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;font-size:16px;min-height:46px;width:100%}textarea{min-height:92px;resize:vertical;display:block}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:12px}label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-weight:500}
+h1{font-size:21px;margin:0}h2{font-size:18px;margin:0 0 10px}p{margin:.2em 0 .8em}.hide{display:none!important}
+header{background:var(--navy);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;gap:10px;align-items:center}header button{background:transparent;color:#fff;border-color:#35507d}header span{font-size:14px;color:#c8d6f0}
+main{max-width:680px;margin:0 auto;padding:16px 16px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.tt{background:var(--navy);color:#fff;border:0}.tt span{display:block;color:#c5d3ee}.tt b{display:block;font-size:34px;line-height:1.2;font-weight:800;font-variant-numeric:tabular-nums}
+.y{background:var(--asoft);color:var(--aink);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:15px}
+.d{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}.d:last-child{border:0}.d b{white-space:nowrap;font-variant-numeric:tabular-nums}.d small{display:block;color:var(--mute);font-size:13px}.d.t{font-weight:800}.d.tr b{color:var(--bad)}
+.note{font-size:14px;color:var(--mute)}a.nut{display:block;text-align:center;background:var(--pri);color:#fff;text-decoration:none;border-radius:12px;padding:12px;font-weight:700;margin-bottom:14px}
+</style>
+</head>
+<body>
+<header><div><h1 id="ten">Lương của tôi</h1><span id="bp"></span></div><button class="sm" id="out">Đăng xuất</button></header>
+<main id="main"><div class="card">Đang mở…</div></main>
+<script>
+"use strict";
+const $ = (q) => document.querySelector(q), te = new TextEncoder(), td = new TextDecoder(), ub = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]), vnd = (n) => Math.round(n || 0).toLocaleString("vi-VN") + "đ", so = (n) => (+n).toLocaleString("vi-VN", { maximumFractionDigits: 1 }), kyT = (k) => `${k.slice(5)}/${k.slice(0, 4)}`;
+const mo = async (raw, e) => JSON.parse(td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub(e.i) }, await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]), ub(e.c))));
+const KHO = "zreturnlovez/chinh-sach-kpi";
+let P = null, KY = "", ME = null;
+function ra() { sessionStorage.removeItem("kpi27_u"); sessionStorage.removeItem("kpi27_s"); location.replace("../"); }
+async function taiSo() {
+  const loi = []; for (const [u, h] of [[`https://raw.githubusercontent.com/${KHO}/luong-so/nv.json?t=${Date.now()}`, {}], [`https://api.github.com/repos/${KHO}/contents/nv.json?ref=luong-so`, { Accept: "application/vnd.github.raw+json" }]]) try { const r = await fetch(u, { cache: "no-store", headers: h }); if (r.status === 404) return null; if (r.ok) return await r.json(); loi.push(r.status); } catch (e) { loi.push(e.message); }
+  throw new Error("Chưa tải được số, kiểm tra mạng rồi thử lại");
+}
+async function chay() {
+  const uh = sessionStorage.getItem("kpi27_u"), ss = JSON.parse(sessionStorage.getItem("kpi27_s") || "null"); if (!uh || !ss?.k) return ra();
+  const r = await fetch("tk.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error("Chưa mở được, thử lại sau"); const e = (await r.json()).acc?.[uh]; if (!e) return ra();
+  try { ME = await mo(ub(ss.k), e); } catch { return ra(); } if (ME.role !== "bp") return ra(); $("#ten").textContent = ME.ten;
+  const id = [...new Uint8Array(await crypto.subtle.digest("SHA-256", te.encode("luongnv|" + ME.ma)))].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 32), g = (await taiSo())?.nv?.[id];
+  P = g ? await mo(ub(ME.k), g) : null; KY = P?.th[0]?.ky || ""; ve();
+}
+const d = (t, v, c = "", s = "") => `<div class="d ${c}"><span>${t}${s ? `<small>${s}</small>` : ""}</span><b>${v}</b></div>`, tru = (t, n, s) => n ? d(t, "-" + vnd(n), "tr", s) : "";
+function ve() {
+  const mk = ME.mkt ? '<a class="nut" href="../bao-cao/">Nộp báo cáo marketing</a>' : "";
+  if (!KY) { $("#main").innerHTML = mk + '<div class="card"><h2>Chưa có bảng lương</h2><p class="note">Công ty chưa đưa số lên. Mời xem lại sau.</p></div>'; return; }
+  const x = P.th.find((t) => t.ky === KY), treo = x.thieu.length; $("#bp").textContent = x.bp;
+  $("#main").innerHTML = mk + `<label>Tháng<select id="ky">${P.th.map((t) => `<option value="${t.ky}"${t.ky === KY ? " selected" : ""}>Tháng ${kyT(t.ky)}${t.khoa ? "" : " (tạm tính)"}</option>`).join("")}</select></label>
+  <div class="card tt"><span>${x.khoa ? "Lương tháng" : "Lương tạm tính tháng"} ${kyT(KY)}, còn nhận</span><b>${vnd(x.con)}</b>${x.ck || x.ung ? `<span>Đã ứng và đã chuyển ${vnd(x.ung + x.ck)}</span>` : ""}</div>
+  ${x.khoa ? "" : `<div class="y"><b>Đây là số tạm tính cho cả tháng, chưa phải lương chính thức.</b> ${treo ? `Còn chờ: ${esc(x.thieu.join(", "))}. Chưa nhập ngày nghỉ thì đang tính như đi làm đủ.` : ""}</div>`}
+  <div class="card"><h2>Thu nhập</h2>${d("Lương", vnd(x.luong), "", x.cong == null ? "" : `${so(x.cong)}/${so(x.chuan)} ngày công`)}${d("Chuyên cần", vnd(x.cc), "", x.nghi == null ? "" : `Nghỉ ${so(x.nghi)} ngày`)}${x.pc ? d("Phụ cấp", vnd(x.pc)) : ""}${d("Thưởng KPI", vnd(x.kpi), "", [x.quy ? "Tối đa " + vnd(x.quy) : "", x.diem == null ? "" : so(x.diem) + " điểm"].filter(Boolean).join(", "))}${x.them ? d("Làm thêm", vnd(x.them)) : ""}${d("Tổng thu nhập", vnd(x.tong), "t")}</div>
+  <div class="card"><h2>Các khoản trừ</h2>${tru("Đi trễ, về sớm", x.tre, x.tl ? so(x.tl) + " lần trễ" : "") + tru("Bảo hiểm xã hội", x.bhn) + tru("Trừ khác", x.khac) + tru("Giữ lương chưa trả", x.giu) + tru("Đã ứng", x.ung) + tru("Đã chuyển khoản", x.ck) || '<p class="note">Không có khoản trừ nào.</p>'}${d("Còn nhận", vnd(x.con), "t")}</div>
+  ${x.ds.length ? `<div class="card"><h2>KPI từng mục</h2>${x.ds.map((k) => k.lan != null ? d(esc(k.ten.replace(/^Anh phải/, "Phải")), k.max == null && k.tien < 0 ? "-" + vnd(-k.tien) : vnd(k.tien), k.tien < 0 ? "tr" : "", `${so(k.lan)} lần`) : d(esc(k.ten), vnd(k.tien), "", `Tối đa ${vnd(k.max)}${k.m && k.max !== k.m ? `. Đạt ${so(k.d ?? 0)}/${so(k.m)}` : ""}`)).join("")}${x.giuPt == null ? "" : `<p class="note">Theo số báo cáo nộp đúng hạn, KPI đang được giữ ${so(x.giuPt)}%.</p>`}</div>` : ""}
+  <p class="note">Số cập nhật lúc ${new Date(P.luc).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}. Thấy sai thì báo quản lý.</p>`;
+}
+document.addEventListener("change", (e) => { if (e.target.id === "ky") { KY = e.target.value; ve(); } });
+$("#out").addEventListener("click", ra);
+chay().catch((e) => { console.error(e); $("#main").innerHTML = `<div class="card"><p><b>${esc(e.message)}</b></p><button onclick="location.reload()">Thử lại</button></div>`; });
+</script>
+</body>
+</html>

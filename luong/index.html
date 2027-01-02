@@ -104,6 +104,8 @@ const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s +=
 const rnd = (n) => crypto.getRandomValues(new Uint8Array(n));
 const derive = async (pass, salt) => new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 600000 }, await crypto.subtle.importKey("raw", te.encode(pass), "PBKDF2", false, ["deriveBits"]), 256));
 const khoaLuong = async (dk) => new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info: te.encode("luong27") }, await crypto.subtle.importKey("raw", ub(dk), "HKDF", false, ["deriveBits"]), 256));
+// Khóa và mã ẩn riêng từng nhân viên để họ tự xem lương mình (cua-toi.html). Từ khóa này không suy ra được khóa của người khác
+const khoaXem = async (dk, ma) => new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info: te.encode("luongnv|" + ma) }, await crypto.subtle.importKey("raw", ub(dk), "HKDF", false, ["deriveBits"]), 256)), maXem = async (ma) => hex(await crypto.subtle.digest("SHA-256", te.encode("luongnv|" + ma))).slice(0, 32);
 const seal = async (raw, bytes) => { const i = rnd(12), k = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]); return { i: b64(i), c: b64(new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: i }, k, bytes))) }; };
 const unseal = async (raw, e) => new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub(e.i) }, await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]), ub(e.c)));
 const khoa = (o) => seal(LK, te.encode(JSON.stringify(o))), moKhoa = async (e) => JSON.parse(td.decode(await unseal(LK, e)));
@@ -113,6 +115,30 @@ const stored = () => JSON.parse(localStorage.getItem(STORE) || "null");
 const giu = () => { const [s, g, sha, ban] = [S, GOC, SHA, BAN].map((x) => x && typeof x === "object" ? JSON.parse(JSON.stringify(x)) : x); return seq = seq.then(async () => localStorage.setItem(STORE, JSON.stringify({ d: await khoa(s), g: g && await khoa(g), sha, ban }))).catch((e) => { console.error(e); toast("CHƯA LƯU ĐƯỢC trên máy này"); }); };
 const noi = (t) => { TT = t; const e = $("#tt"); if (e) e.textContent = t; };
 async function save(tuDong) { if (!tuDong) delete S.moi; BAN = true; await giu(); noi("Đang lưu lên web…"); clearTimeout(hen); hen = setTimeout(day, 1200); }
+// Gửi số lương cho từng nhân viên tự xem (nv.json): mỗi người một gói, khóa riêng. gd là bản gộp khóa bằng khóa lương, để biết số nào đã đổi
+const XEM_TU = "2026-12";
+function goiXem(e) {
+  const L = Object.keys(S.chot).concat(now(), truocOf(now())).filter((k, i, a) => a.indexOf(k) === i && k >= XEM_TU && k <= now()).sort().reverse().slice(0, 6), th = [];
+  for (const ky of L) {
+    const c = S.chot[ky], co = active(ky).includes(e), x = c ? c.r.find((y) => y.id === e.id) : co ? calc(e, ky) : null; if (!x) continue;
+    const t = e.th[ky] || {}, m = eff(e.muc, ky) || MUC0, quy = quyOf(e.bp, m, ky), km = !c && quy && laMuc(e.bp, ky) ? kpiMuc(e.bp, quy, ghepBC(e, ky, t), ky) : null;
+    th.push({ ky, khoa: !!c, bp: BP[x.bp].ten, chuan: chuanOf(ky), cong: x.cong ?? null, thieu: x.thieu || [], luong: x.luong, cc: x.cc, pc: x.pc - x.cc, kpi: x.kpi, quy: c ? null : quy, them: x.them, tong: x.tong, tre: x.tre, bhn: x.bhn, khac: x.khac, giu: x.giu, ung: x.ung, ck: x.ck, con: x.con, tl: c ? null : t.tl ?? null, nghi: c ? null : t.nghi ?? null, diem: c || !coDiem(e.bp, ky) || laMuc(e.bp, ky) ? null : t.kpi ?? null,
+      ds: km ? km.L.map((y) => ({ ten: y.c.ten, max: y.c.kieu === "lan" ? null : Math.round(y.max), tien: Math.round(y.tien), lan: y.c.kieu === "lan" ? y.lan : null, d: y.d ?? null, m: y.m ?? null })) : [], giuPt: km?.giu ?? null });
+  }
+  return { ten: e.ten, ma: e.ma, th };
+}
+const truocOf = (ky) => { const [y, m] = ky.split("-").map(Number); return m === 1 ? y - 1 + "-12" : y + "-" + String(m - 1).padStart(2, "0"); };
+function henXem(ms = 4000) { clearTimeout(henX); henX = setTimeout(() => guiXem().catch((e) => console.error("Chưa gửi được số cho nhân viên xem", e)), ms); }
+async function guiXem(lan = 0) {
+  if (!S || !GH.token || !KXEM) return; if (BAN || dangDay || BCDANG) return henXem(6000);
+  const url = `https://api.github.com/repos/${GH.repo || "zreturnlovez/chinh-sach-kpi"}/contents/nv.json`, H = { Accept: "application/vnd.github+json", Authorization: "Bearer " + GH.token };
+  const g = await fetch(`${url}?ref=${NHANH}`, { headers: H, cache: "no-store" }); if (!g.ok && g.status !== 404) throw new Error("lỗi " + g.status);
+  const j = g.ok ? await g.json() : null, cu = j ? JSON.parse(td.decode(ub(j.content.replace(/\s/g, "")))) : null; let truoc = {}; if (cu?.gd) try { truoc = await moKhoa(cu.gd); } catch (e) { console.error(e); }
+  const P = { ...truoc }; for (const e of S.nv) if (e.ma && !(e.bp === "mkt" && !BC && coCat(kpiOf("mkt", now())))) P[e.ma] = goiXem(e); // chưa tải được báo cáo thì giữ số lần trước của marketing
+  if (giong(P, truoc)) return; const nv = {}, luc = new Date().toISOString(); for (const [ma, o] of Object.entries(P)) nv[await maXem(ma)] = await seal(await KXEM(ma), te.encode(JSON.stringify({ ...o, luc })));
+  const r = await fetch(url, { method: "PUT", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ message: "Số lương nhân viên tự xem", content: b64(te.encode(JSON.stringify({ gd: await khoa(P), nv }))), branch: NHANH, ...(j ? { sha: j.sha } : {}) }) });
+  if (!r.ok) { if ([409, 422].includes(r.status) && lan < 3) return guiXem(lan + 1); throw new Error("lỗi " + r.status); }
+}
 const giong = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 async function goi(ten, opt = {}) {
   const url = `https://api.github.com/repos/${GH.repo || "zreturnlovez/chinh-sach-kpi"}/contents/${ten}`, H = { Accept: "application/vnd.github+json", ...(GH.token ? { Authorization: "Bearer " + GH.token } : {}) };
@@ -139,7 +165,7 @@ async function day() {
   try {
     for (let i = 0; i < 4; i++) {
       const s = JSON.parse(JSON.stringify(S)), r = await goi("so.json", { body: { message: "Lưu số lương", content: b64(te.encode(JSON.stringify(await khoa(s)))), ...(SHA ? { sha: SHA } : {}) } });
-      if (r.ok) { SHA = (await r.json()).content.sha; GOC = s; BAN = !giong(S, s); await giu(); if (BAN) continue; noi("Đã lưu lên web lúc " + new Date().toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" })); return; }
+      if (r.ok) { SHA = (await r.json()).content.sha; GOC = s; BAN = !giong(S, s); await giu(); if (BAN) continue; henXem(); noi("Đã lưu lên web lúc " + new Date().toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" })); return; }
       if (r.status !== 409 && r.status !== 422) throw new Error([401, 403, 404].includes(r.status) ? "mã GitHub ở cổng KPI đã hết hạn hoặc thiếu quyền" : "lỗi " + r.status);
       if (!await keo()) break;
     }
@@ -161,16 +187,16 @@ async function goiKpi(uh, raw) {
 }
 async function login(u, p) { const uh = await uhash(u), { V, raw } = await goiKpi(uh, p); await mo(V, p); sessionStorage.setItem("kpi27_u", uh); sessionStorage.setItem("kpi27_s", JSON.stringify({ k: b64(raw) })); }
 async function mo(V, pass) {
-  LK = await khoaLuong(V.dk.GD); GDK = await MKT.khoaGD(V.dk.GD); DKNV = (ma) => MKT.khoaNV(V.dk.GD, ma); GH = V.gh || {}; S = GOC = SHA = null; BAN = false;
+  LK = await khoaLuong(V.dk.GD); GDK = await MKT.khoaGD(V.dk.GD); DKNV = (ma) => MKT.khoaNV(V.dk.GD, ma); GH = V.gh || {}; KXEM = (ma) => khoaXem(V.dk.GD, ma); S = GOC = SHA = null; BAN = false;
   const o = stored(); if (o) try { S = clean(await moKhoa(o.d)); GOC = o.g && await moKhoa(o.g); SHA = o.sha; BAN = o.ban; } catch (e) { console.error(e); S = null; }
   let luat = null; try { await keo(); luat = await goi("luat.json"); } catch (e) { if (!S) throw e; console.error(e); TT = "Chưa nối được web, đang dùng số lưu trên máy này"; return; }
   let doi = false; if (!S) { S = luat ? clean(luat.o.goc) : blank(); S.moi = true; doi = true; }
-  if (await moCu(pass)) doi = true; if (luat && apBan(luat.o.ban)) doi = true; TKM = luat?.o.mkt || [];
+  if (await moCu(pass)) doi = true; if (luat && apBan(luat.o.ban)) doi = true; TKM = luat?.o.mkt || []; TKL = luat?.o.nv || [];
   await taiKho();
   if (doi) await save(true); else if (BAN) hen = setTimeout(day, 500); else TT = "Số trên web, máy nào mở cũng thấy";
 }
 // Số kiểm kho máy nạp mỗi chiều (kho.json), chỉ để xem, không tính vào tiền
-let KHO = null;
+let KHO = null, KXEM = null, TKL = [], henX = 0;
 const taiKho = async () => { try { KHO = (await goi("kho.json"))?.o || KHO; } catch (e) { console.error(e); } };
 // Số anh nhập trước khi có bản web, khóa bằng mật khẩu riêng ngày trước. Bản cũ không bao giờ bị xóa
 const conCu = () => localStorage.getItem(CU) && !localStorage.getItem(CU_XONG);
@@ -342,7 +368,7 @@ const bcTat = () => S.nv.filter((e) => e.bp === "mkt" && e.ma), conLam = (e, ky)
 async function taiBC() {
   if (BCDANG || !DKNV || !bcTat().length) return; BCDANG = true;
   try { if (!BCURL) BCURL = (await (await fetch("../gt.json?t=" + Date.now(), { cache: "no-store" })).json()).url; const L = []; for (const e of bcTat()) L.push({ ma: e.ma, k: NVK[e.ma] ||= await DKNV(e.ma) }); BC = { P: MKT.gom(await MKT.tai(BCURL, L, GDK)), th: {}, n: 0 }; BCLOI = ""; BCLUC = new Date(); dongBoMuc().catch(console.error); }
-  catch (e) { console.error(e); BCLOI = e.message; } finally { BCDANG = false; }
+  catch (e) { console.error(e); BCLOI = e.message; } finally { BCDANG = false; henXem(1500); }
   if (!D.open) render();
 }
 const guiQD = async (ma, o) => { const u = NVK[ma] ||= await DKNV(ma); await MKT.gui(BCURL, ma, u, o, GDK); };
@@ -419,8 +445,12 @@ function ngayNghi() {
   dlg(`<div class="hd"><h2>Ngày nghỉ marketing</h2></div><p class="note">Ngày nghỉ thì không phải nộp báo cáo. Chủ nhật, 01/01, 30/04, 01/05, 02/09 đã tự nghỉ. Nghỉ Tết thì chọn từ ngày đến ngày.</p><div class="f"><label>Từ ngày<input type="date" name="tu"></label><label>Đến ngày<input type="date" name="den"></label><label>Ai<select name="ai"><option value="">Cả nhóm</option>${bcNV().map((e) => `<option value="${esc(e.ma)}">${esc(e.ten)}</option>`).join("")}</select></label><label>Đặt là<select name="co"><option value="1">Ngày nghỉ</option><option value="">Ngày đi làm</option></select></label></div>${btns()}`,
   async () => { const tu = V("tu"), den = V("den") || tu, L = []; if (!tu || den < tu) throw new Error("Chọn ngày cho đúng"); for (let d = tu; d <= den; d = MKT.cong(d, 1)) L.push(d); if (L.length > 15) throw new Error("Mỗi lần tối đa 15 ngày"); for (const ma of V("ai") ? [V("ai")] : bcNV().map((e) => e.ma)) for (const ngay of L) await guiQD(ma, { t: "n", ngay, co: !!V("co") }); setTimeout(taiBC); toast("Đã đặt"); });
 }
+function xemCard() {
+  const L = TKL.filter((x) => S.nv.some((e) => e.ma === x.ma && conLam(e, now()))); if (!L.length) return "";
+  return `<div class="card"><h2>Tài khoản tự xem lương</h2><p>Mỗi người đăng nhập ở trang chính và chỉ mở được lương của chính mình, gồm cả số tạm tính tháng này. Gửi mật khẩu qua Zalo riêng từng người.</p>${GH.token ? "" : '<div class="warn">Cổng KPI chưa có mã GitHub nên chưa gửi được số cho nhân viên xem.</div>'}${L.map((x) => `<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)"><span><b>${esc(tenNV(x.ma))}</b><br>Tên: ${esc(x.user)}, mật khẩu: ${esc(x.pass)}</span><button class="sm" data-a="xemChep" data-id="${esc(x.ma)}">Chép để gửi</button></div>`).join("")}</div>`;
+}
 function nhanVien() {
-  return top("Nhân viên", bAdd, false) + `<div class="card"><div class="scroll"><table class="stack"><thead><tr><th>Nhân viên</th><th class="l">Bộ phận</th><th>Mức lương hiện tại</th><th>Tính lương từ</th><th></th></tr></thead><tbody>${S.nv.map((e) => { const m = eff(e.muc, "2099-12"); return `<tr><td><b>${esc(e.ten)}</b><small>${esc(e.ma)}</small>${e.nghi ? `<span class="tag r">Nghỉ từ ${kyT(e.nghi)}</span>` : ""}${e.ghi ? `<small>${esc(e.ghi)}</small>` : ""}</td><td class="l" data-l="Bộ phận">${esc(BP[e.bp].ten)}</td><td data-l="Mức lương">${vnd(m?.luong)}</td><td data-l="Tính lương từ">${kyT(e.vao)}</td><td data-l=""><button class="sm" data-a="nv" data-id="${esc(e.id)}">Sửa</button></td></tr>`; }).join("") || '<tr><td>Chưa có nhân viên.</td></tr>'}</tbody></table></div></div>`;
+  return top("Nhân viên", bAdd, false) + `<div class="card"><div class="scroll"><table class="stack"><thead><tr><th>Nhân viên</th><th class="l">Bộ phận</th><th>Mức lương hiện tại</th><th>Tính lương từ</th><th></th></tr></thead><tbody>${S.nv.map((e) => { const m = eff(e.muc, "2099-12"); return `<tr><td><b>${esc(e.ten)}</b><small>${esc(e.ma)}</small>${e.nghi ? `<span class="tag r">Nghỉ từ ${kyT(e.nghi)}</span>` : ""}${e.ghi ? `<small>${esc(e.ghi)}</small>` : ""}</td><td class="l" data-l="Bộ phận">${esc(BP[e.bp].ten)}</td><td data-l="Mức lương">${vnd(m?.luong)}</td><td data-l="Tính lương từ">${kyT(e.vao)}</td><td data-l=""><button class="sm" data-a="nv" data-id="${esc(e.id)}">Sửa</button></td></tr>`; }).join("") || '<tr><td>Chưa có nhân viên.</td></tr>'}</tbody></table></div></div>` + xemCard();
 }
 const duPhong = () => top("Sao lưu dữ liệu", "", false) + `<div class="card"><p>Số liệu tự lưu lên web sau mỗi lần nhập, đã mã hóa, chỉ tài khoản giám đốc mở được. Điện thoại và máy tính thấy cùng số. Không cần tải tệp nào.</p><div class="row"><button data-a="xuat">Tải bản sao lưu</button><button data-a="nhap">Nạp từ bản sao lưu</button></div><p class="note" style="margin-top:12px">Bản sao lưu có tên và lương đọc được. Cất ở nơi riêng, không gửi vào nhóm chung.</p></div>` + (conCu() ? '<div class="card"><h2>Số cũ trên máy này</h2><p>Số anh nhập trước đây vẫn còn, khóa bằng mật khẩu riêng ngày trước.</p><button data-a="soCu">Lấy số cũ vào</button></div>' : "");
 function render() {
@@ -492,6 +522,7 @@ function nap(d) {
 }
 const ACT = {
   taiBC: async (_, b) => { b.disabled = true; b.textContent = "Đang tải…"; await taiBC(); render(); }, bcDat: (k, b) => bamQD(k, b, { kq: "dat" }), bcLai: (k) => hoiLyDo("Trả lại để làm lại", k, "lai", "Trả lại"), bcLoai: (k) => hoiLyDo("Loại bài này và trừ KPI", k, "loai", "Loại"), bcYT: duyetYT, bcNghi: ngayNghi, tqCsv: () => { if (!BC) return toast("Chưa tải xong báo cáo"); taiTep(tqCsv(KYX), `tong-quan-marketing-${KYX}.csv`, "text/csv;charset=utf-8"); toast("Đã tải tháng " + kyT(KYX)); },
+  xemChep: async (ma) => { const x = TKL.find((y) => y.ma === ma); try { await navigator.clipboard.writeText(`Xem lương của mình: ${new URL("../", location.href).href}\nTên đăng nhập: ${x.user}\nMật khẩu: ${x.pass}\nKhông gửi mật khẩu này cho người khác.`); toast("Đã chép, dán vào Zalo gửi riêng cho bạn đó"); } catch { toast("Máy không cho chép, mời chọn và chép tay"); } },
   bcChep: async (ma) => { const x = TKM.find((y) => y.ma === ma); try { await navigator.clipboard.writeText(`Trang báo cáo marketing: ${new URL("../bao-cao/", location.href).href}\nTên đăng nhập: ${x.user}\nMật khẩu: ${x.pass}\nBáo cáo mỗi ngày trước 18:00, kế hoạch tuần trước 9:00 thứ Hai.`); toast("Đã chép, dán vào Zalo gửi riêng cho bạn đó"); } catch { toast("Máy không cho chép, anh chụp màn hình gửi giúp em"); } },
   them: () => suaNV(), nv: (i) => suaNV(i), sua: suaLuong, bh: suaBH, kpi: suaKPI, luat: suaLuat, nhac: ghiNhac, xoaNhac, dong: () => D.close(), xoaPc: (_, b) => { b.closest(".pc").remove(); D.oninput?.(); }, themPc: () => { $("#pcs", D).insertAdjacentHTML("beforeend", pcRow()); $$("[data-pt]", D).pop().focus(); },
   khoa: () => { const L = rows(KYX), t = L.filter((r) => r.thieu.length); hoi(`Khóa số tháng ${kyT(KYX)}?`, `${t.length ? `<b class="err">${t.length} người còn thiếu số: ${esc(t.map((r) => r.ten).join(", "))}.</b> ` : ""}Khóa rồi thì sửa mức lương sau này không làm đổi tháng này. Mở khóa lại được.`, "Khóa số", async () => { S.chot[KYX] = { nguon: "", khoa: false, r: L.map(({ thieu, muc, ccM, nhac, ...r }) => r) }; await save(); toast("Đã khóa số"); }); },
@@ -511,7 +542,7 @@ addEventListener("hashchange", () => { if (location.hash.startsWith("#nap=")) { 
 /* Link nạp dữ liệu: số nằm sau dấu #, trình duyệt không gửi phần này lên máy chủ; đọc xong xóa khỏi thanh địa chỉ */
 function takeLink() { const h = location.hash; if (!h.startsWith("#nap=")) return; PENDING = h.slice(5); history.replaceState(null, "", location.pathname + "#tong-hop"); }
 async function usePending() { if (!PENDING) return; const x = PENDING; PENDING = null; try { const s = new Blob([ub(x.replace(/-/g, "+").replace(/_/g, "/"))]).stream().pipeThrough(new DecompressionStream("deflate-raw")); nap(JSON.parse(await new Response(s).text())); } catch (e) { console.error(e); toast("Link nạp dữ liệu bị thiếu, hãy mở lại link đầy đủ"); } }
-function start() { $("#login").classList.add("hide"); $("#app").classList.remove("hide"); render(); usePending(); taiBC(); }
+function start() { $("#login").classList.add("hide"); $("#app").classList.remove("hide"); render(); usePending(); taiBC(); henXem(); }
 $("#fL").addEventListener("submit", async (ev) => { ev.preventDefault(); const b = $("#bL"); b.disabled = true; b.textContent = "Đang mở khóa…"; $("#mL").textContent = ""; try { await login($("#u").value, $("#p").value); $("#p").value = ""; start(); } catch (e) { $("#mL").textContent = e.message; } b.disabled = false; b.textContent = "Mở bảng lương"; });
 takeLink();
 (async () => { try { const k = JSON.parse(sessionStorage.getItem("kpi27_s") || "null"), uh = sessionStorage.getItem("kpi27_u"); if (!k || !uh) return; const b = $("#bL"); b.disabled = true; b.textContent = "Đang mở…"; try { const { V } = await goiKpi(uh, ub(k.k)); await mo(V); start(); } finally { b.disabled = false; b.textContent = "Mở bảng lương"; } } catch (e) { console.error(e); $("#mL").textContent = e.message; } })();
