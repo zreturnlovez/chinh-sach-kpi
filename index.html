@@ -215,13 +215,24 @@ table.one th:nth-child(2),table.one td:nth-child(2){display:none}
   <div><label for="lgP">Mật khẩu</label><div class="pw"><input id="lgP" name="password" type="password" autocomplete="current-password" required><button type="button" id="lgEye">Hiện</button></div></div>
   <button class="pri" id="lgBtn" type="submit">Đăng nhập</button>
   <div id="lgMsg" class="note" role="status"></div>
-  <p class="note">Quên mật khẩu, nhắn anh Tuấn cấp lại.</p>
+  <p class="note">Quên mật khẩu, nhắn anh Tuấn cấp lại. · <a href="#doi-mat-khau" id="lgDoi">Đổi mật khẩu</a></p>
+ </form>
+ <form id="fPw" class="hide" autocomplete="off">
+  <h2>Đổi mật khẩu</h2>
+  <p class="note" style="margin-top:-6px">Tự đặt mật khẩu của riêng mình. Đổi xong, mật khẩu cũ không dùng được nữa.</p>
+  <div><label for="pwU">Tên đăng nhập</label><input id="pwU" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+  <div><label for="pwO">Mật khẩu đang dùng</label><input id="pwO" type="password" autocomplete="current-password" required></div>
+  <div><label for="pwN">Mật khẩu mới (ít nhất 6 ký tự)</label><input id="pwN" type="password" autocomplete="new-password" minlength="6" required></div>
+  <div><label for="pwN2">Gõ lại mật khẩu mới</label><input id="pwN2" type="password" autocomplete="new-password" minlength="6" required></div>
+  <button class="pri" id="pwBtn" type="submit">Đổi mật khẩu</button>
+  <div id="pwMsg" class="note" role="status"></div>
+  <p class="note"><a href="#" id="pwBack">← Quay lại đăng nhập</a></p>
  </form></div>
 </div>
 
 <div id="me" class="hide">
  <header><div class="brand"><div class="logo"><i style="height:12px"></i><i style="height:20px"></i><i style="height:30px"></i></div><div><b id="meTen"></b><span id="meMa"></span></div></div>
-  <div class="row"><select id="meKy" style="width:auto" aria-label="Tháng"></select><button type="button" class="sm" id="meOut" style="background:transparent;color:#fff;border-color:#35507d">Đăng xuất</button></div></header>
+  <div class="row"><select id="meKy" style="width:auto" aria-label="Tháng"></select><button type="button" class="sm" id="meDoi" style="background:transparent;color:#fff;border-color:#35507d">Đổi mật khẩu</button><button type="button" class="sm" id="meOut" style="background:transparent;color:#fff;border-color:#35507d">Đăng xuất</button></div></header>
  <div class="wrap" id="meBody"></div>
 </div>
 
@@ -398,11 +409,57 @@ async function open(payload, raw) {
   }
   ME = payload; setC(ME.cfg); if (ME.demo_lm) LM = ME.demo_lm; else await loadLive(); await loadMyGT(); $("#login").classList.add("hide"); $("#me").classList.remove("hide"); renderMe();
 }
+/* ===== Tự đổi mật khẩu (02/01/2027) =====
+   Gói trên web vẫn khóa bằng mật khẩu gốc giám đốc cấp (p0). Người dùng đổi mật khẩu thì ghi 2 dòng mã hóa vào Google Sheet (cùng chỗ nhận giải trình):
+   PW (mã kpi27pw|uh): khóa bằng mật khẩu mới, chứa p0 và các mật khẩu trước đó; LINK (mã kpi27ln|uh): khóa bằng mật khẩu ngay trước, chứng minh người đổi biết mật khẩu cũ.
+   Mỗi bước n lấy LINK hợp lệ sớm nhất. Mật khẩu ở bước n dùng được khi đủ LINK 1..n và chưa có LINK n+1 hợp lệ. Giám đốc cấp lại mật khẩu (đổi p0) thì mọi bước cũ tự hết hiệu lực. */
+const sha = async (t) => new Uint8Array(await crypto.subtle.digest("SHA-256", te.encode(t)));
+const hx = (u) => [...u].map((b) => b.toString(16).padStart(2, "0")).join("");
+const pwIds = async (uh) => ({ pw: hx(await sha("kpi27pw|" + uh)).slice(0, 32), ln: hx(await sha("kpi27ln|" + uh)).slice(0, 32), salt0: (await sha("kpi27p0|" + uh)).slice(0, 16) });
+async function decRaw(raw, iv, c) { try { const k = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]); return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: ub64(iv) }, k, ub64(c)))); } catch { return null; } }
+async function encRaw(raw, obj) { const iv = crypto.getRandomValues(new Uint8Array(12)), k = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]); return { iv: b64(iv), c: b64(new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, te.encode(JSON.stringify(obj))))) }; }
+async function pwRows() { try { if (!GT_PUB) GT_PUB = (await getJ("gt.json")).url || ""; } catch {} if (!GT_PUB) return null; try { const r = await (await fetch(GT_PUB + (GT_PUB.includes("?") ? "&" : "?") + "t=" + Date.now())).json(); return r.rows || []; } catch { return null; } }
+// kiểm chuỗi đổi mật khẩu; trả true nếu mật khẩu ở bước n còn hiệu lực
+async function pwChainOk(ids, rows, p0, ps, ss, n) {
+  const links = rows.filter((x) => x.id === ids.ln).map((x) => { const [iv, k] = String(x.i).split("."); return { iv, k: +k, c: x.c }; });
+  const raws = []; const rawAt = async (k) => raws[k] || (raws[k] = k === 0 ? await derive(p0, ids.salt0) : await derive(ps[k - 1], ub64(ss[k - 1])));
+  for (let k = 1; k <= n + 1; k++) {
+    const cand = links.filter((l) => l.k === k); let ok = null;
+    if (cand.length) { const r = await rawAt(k - 1); for (const l of cand) { const v = await decRaw(r, l.iv, l.c); if (v && v.n === k) { ok = v; break; } } }
+    if (k <= n && (!ok || ok.ns !== ss[k - 1])) return false;
+    if (k === n + 1 && ok) return false;
+  }
+  return true;
+}
+// mở khóa tài khoản bằng mật khẩu gõ vào (mật khẩu gốc hoặc mật khẩu tự đổi)
+async function pwResolve(uh, p, e) {
+  const ids = await pwIds(uh), rows = await pwRows(), raw0 = await derive(p, ub64(e.s));
+  let pay = null; try { pay = JSON.parse(await unseal(raw0, e)); } catch {}
+  if (pay) { if (rows && !(await pwChainOk(ids, rows, p, [], [], 0))) throw new Error("Mật khẩu này đã được đổi. Đăng nhập bằng mật khẩu mới"); return { raw: raw0, pay, chain: { p0: p, ps: [], ss: [], n: 0 }, rows, ids }; }
+  if (rows) for (const x of rows.filter((x) => x.id === ids.pw).reverse()) {
+    const [sl, iv, nn] = String(x.i).split("."), n = +nn; if (!sl || !iv || !(n > 0)) continue;
+    const v = await decRaw(await derive(p, ub64(sl)), iv, x.c); if (!v || !Array.isArray(v.ss) || v.ss.length !== n || v.ss[n - 1] !== sl) continue;
+    if (!(await pwChainOk(ids, rows, v.p0, [...v.ps, p], v.ss, n))) throw new Error("Mật khẩu này đã được đổi. Đăng nhập bằng mật khẩu mới");
+    const raw = await derive(v.p0, ub64(e.s)); try { return { raw, pay: JSON.parse(await unseal(raw, e)), chain: { p0: v.p0, ps: [...v.ps, p], ss: v.ss, n }, rows, ids }; } catch { break; }
+  }
+  throw new Error("Sai tên đăng nhập hoặc mật khẩu");
+}
+async function pwChange(u, cur, nw) {
+  if (String(nw).length < 6) throw new Error("Mật khẩu mới phải có ít nhất 6 ký tự");
+  const data = await getJ("data.json"), uh = await uhash(u), e = await findAcc(data, uh); if (!e) throw new Error("Sai tên đăng nhập hoặc mật khẩu");
+  const r = await pwResolve(uh, cur, e); if (!r.rows) throw new Error("Chưa kết nối được chỗ lưu mật khẩu, thử lại sau ít phút");
+  const { p0, ps, ss, n } = r.chain, ids = r.ids, s1 = b64(crypto.getRandomValues(new Uint8Array(16)));
+  const rawN = n === 0 ? await derive(p0, ids.salt0) : await derive(ps[n - 1], ub64(ss[n - 1])), raw1 = await derive(nw, ub64(s1));
+  const a = await encRaw(raw1, { p0, ps, ss: [...ss, s1] }), l = await encRaw(rawN, { n: n + 1, ns: s1 });
+  for (const body of [{ id: ids.ln, i: `${l.iv}.${n + 1}`, c: l.c }, { id: ids.pw, i: `${s1}.${a.iv}.${n + 1}`, c: a.c }]) {
+    const j = await (await fetch(GT_PUB, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) })).json().catch(() => ({})); if (!j.ok) throw new Error("Lưu chưa được, thử lại sau");
+  }
+  try { await pwResolve(uh, nw, e); } catch { throw new Error("Chưa đổi được (có thể vừa có người đổi cùng lúc). Thử lại bằng mật khẩu đang dùng"); }
+}
 async function login(u, p) {
   const data = await getJ("data.json"), uh = await uhash(u), e = await findAcc(data, uh);
   if (!e) throw new Error("Sai tên đăng nhập hoặc mật khẩu");
-  const raw = await derive(p, ub64(e.s)); let payload;
-  try { payload = JSON.parse(await unseal(raw, e)); } catch { throw new Error("Sai tên đăng nhập hoặc mật khẩu"); }
+  const { raw, pay: payload } = await pwResolve(uh, p, e);
   sessionStorage.setItem("kpi27_u", uh); sessionStorage.setItem("kpi27_s", JSON.stringify({ k: b64(raw) }));
   await open(payload, raw);
 }
@@ -580,6 +637,20 @@ $("#meBody").addEventListener("click", async (e) => {
     try { await sendGT(hd, ly); renderMe(); } catch (er) { g.disabled = false; g.textContent = "Gửi giải trình"; ta.insertAdjacentHTML("afterend", `<div class="err" style="margin-top:4px">${esc(er.message)}</div>`); } return; }
   const b = e.target.closest("[data-tab]"); if (b) { TAB = b.dataset.tab; renderMe(); window.scrollTo(0, 0); } });
 $("#meOut").addEventListener("click", () => { sessionStorage.clear(); location.reload(); });
+const pwShow = (on) => { $("#fLogin").classList.toggle("hide", on); $("#fPw").classList.toggle("hide", !on); if (on) { $("#pwU").value = $("#lgU").value || ""; $("#pwMsg").textContent = ""; } };
+$("#lgDoi").addEventListener("click", (e) => { e.preventDefault(); pwShow(true); });
+$("#pwBack").addEventListener("click", (e) => { e.preventDefault(); pwShow(false); });
+$("#meDoi").addEventListener("click", () => { $("#me").classList.add("hide"); $("#login").classList.remove("hide"); pwShow(true); });
+if (location.hash === "#doi-mat-khau") pwShow(true);
+$("#fPw").addEventListener("submit", async (e) => {
+  e.preventDefault(); const b = $("#pwBtn"), m = $("#pwMsg"); m.style.color = "var(--bad)";
+  if ($("#pwN").value !== $("#pwN2").value) { m.textContent = "Hai lần gõ mật khẩu mới chưa giống nhau"; return; }
+  if ($("#pwN").value.trim() !== $("#pwN").value) { m.textContent = "Mật khẩu mới không được có dấu cách ở đầu hoặc cuối"; return; }
+  b.disabled = true; b.textContent = "Đang đổi…"; m.textContent = "";
+  try { await pwChange($("#pwU").value, $("#pwO").value.trim(), $("#pwN").value); sessionStorage.clear(); pwShow(false); $("#lgU").value = $("#pwU").value; $("#lgP").value = ""; for (const x of ["#pwO", "#pwN", "#pwN2"]) $(x).value = ""; $("#lgMsg").style.color = "var(--blue)"; $("#lgMsg").textContent = "Đã đổi mật khẩu. Đăng nhập lại bằng mật khẩu mới."; }
+  catch (er) { m.textContent = er.message; }
+  b.disabled = false; b.textContent = "Đổi mật khẩu";
+});
 $("#lgEye").addEventListener("click", () => { const p = $("#lgP"); p.type = p.type === "password" ? "text" : "password"; $("#lgEye").textContent = p.type === "password" ? "Hiện" : "Ẩn"; });
 $("#fLogin").addEventListener("submit", async (e) => {
   e.preventDefault(); const b = $("#lgBtn"); b.disabled = true; b.textContent = "Đang mở khóa…"; $("#lgMsg").textContent = "";
