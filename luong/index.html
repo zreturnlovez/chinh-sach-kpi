@@ -83,7 +83,7 @@ dialog::backdrop{background:rgba(5,15,35,.55)}
 <div class="app hide" id="app"><aside id="nav" aria-label="Trả lương"></aside><main id="main"></main></div>
 <dialog id="dlg"></dialog><div class="toast" id="toast" role="status"></div>
 <input type="file" id="file" accept=".json,application/json" class="hide">
-<script src="../bao-cao/lich.js?v=2"></script>
+<script src="../bao-cao/lich.js?v=3"></script>
 <script>
 "use strict";
 {
@@ -407,7 +407,7 @@ function tqSo(ky) {
       tuan: w.nghi ? "Tuần nghỉ" : !w.kh ? "Chưa có" : w.kip ? `${w.xong}/${w.phai} việc (${show(w.pct)}%)` : "Nộp trễ, 0 đồng",
       anh: b.anh, anhMt: mt("boanh"), vh: b.vh, hai: b.hai, haiMt: mt("vhai"), kh: b.kh, yt: b.yt, sai: b.sai, cho: MKT.cho(p, e.ma).length, bc: b.bc, bcToi: b.bcToi, bcPhai: b.bcPhai,
       pt: b.bcToi ? Math.round(b.bc / b.bcToi * 100) : null, kpi: ky < "2027-01" ? null : r?.kpi ?? null, tong: ky < "2027-01" ? null : r?.tong ?? null,
-      ngay: b.ngay.filter((d) => d.d <= nay).map((d) => ({ d: d.d, tt: d.kip ? "Đúng hạn" : !d.phai ? "Nghỉ" : d.it.length ? "Trễ" : d.het ? "Không nộp" : "Chưa nộp", c: d.kip || !d.phai ? "" : d.it.length || d.het ? "r" : "y", anh: dem(d.it, "anh"), vh: dem(d.it, "vh"), hai: dem(d.it, "hai"), k: dem(d.it, "k") })) };
+      ngay: b.ngay.filter((d) => d.d <= nay).map((d) => ({ d: d.d, tt: d.kip ? "Đúng hạn" : !d.phai ? "Nghỉ" : d.it.length ? "Trễ" : d.het ? "Không nộp" : "Chưa nộp", c: d.kip || !d.phai ? "" : d.it.length || d.het ? "r" : "y", anh: dem(d.it, "anh"), vh: dem(d.it, "vh"), hai: dem(d.it, "hai"), ed: dem(d.it, "ed"), k: dem(d.it, "k") })) };
   });
 }
 function tongQuanMkt() {
@@ -420,7 +420,7 @@ function tongQuanMkt() {
   const luc = BCLUC ? BCLUC.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh" }) : "";
   const homNay = la ? `<div class="card"><h2>Hôm nay ${MKT.thuT(nay)} ${MKT.dmy(nay)}</h2><div class="scroll"><table class="tq">${dau}<tbody>${dong("Báo cáo hôm nay", (x) => tag(x.homC, x.hom))}${dong("Số mục đã nộp", (x) => show(x.homSo))}${dong("Kế hoạch tuần này", (x) => esc(x.tuan))}${dong("Chờ anh duyệt", (x) => x.cho ? `<a href="#bao-cao">${x.cho} việc</a>` : "0")}</tbody></table></div></div>` : "";
   const thang = `<div class="card"><h2>Tháng ${kyT(KYX)}${la ? ", tính tới hôm nay" : ""}</h2><div class="scroll"><table class="tq">${dau}<tbody>${dong("Báo cáo đúng hạn", (x) => `${x.bc}/${x.bcToi}` + (x.pt == null ? "" : ` (${x.pt}%)`) + `<small>Cả tháng phải nộp ${x.bcPhai}</small>`)}${dong("Bộ ảnh đạt", (x) => co(x.anh, x.anhMt))}${dong("Video hàng hóa", (x) => show(x.vh))}${dong("Video kịch hài, cả nhóm", (x) => co(x.hai, x.haiMt))}${dong("Hoàn thành kế hoạch tuần (trung bình)", (x) => show(x.kh) + "%")}${dong("Thưởng ý tưởng", (x) => vnd(x.yt))}${dong("Bài bị loại", (x) => x.sai ? `<b class="err">${x.sai}</b>` : "0")}${dong("KPI tạm tính", (x) => coT ? vnd(x.kpi) : "Tính từ 01/2027")}${dong("Tổng thu nhập tạm tính", (x) => coT ? vnd(x.tong) : "—")}</tbody></table></div></div>`;
-  const DS = [...new Set(L.flatMap((x) => x.ngay.map((d) => d.d)))].sort().reverse(), o = (x, d) => { const n = x.ngay.find((y) => y.d === d); if (!n) return ""; const s = [n.anh && n.anh + " bộ ảnh", n.vh && n.vh + " video hàng", n.hai && n.hai + " video hài", n.k && n.k + " việc khác"].filter(Boolean).join(", "); return tag(n.c, n.tt) + (s ? `<small>${s}</small>` : ""); };
+  const DS = [...new Set(L.flatMap((x) => x.ngay.map((d) => d.d)))].sort().reverse(), o = (x, d) => { const n = x.ngay.find((y) => y.d === d); if (!n) return ""; const s = [n.anh && n.anh + " bộ ảnh", n.vh && n.vh + " video hàng", n.hai && n.hai + " video hài", n.ed && n.ed + " video đã edit", n.k && n.k + " việc khác"].filter(Boolean).join(", "); return tag(n.c, n.tt) + (s ? `<small>${s}</small>` : ""); };
   const ngay = `<div class="card"><h2>Từng ngày</h2><div class="scroll"><table class="tq">${dau}<tbody>${DS.map((d) => `<tr><td class="l"><b>${MKT.thuT(d)} ${MKT.dmy(d)}</b></td>${ds((x) => o(x, d))}</tr>`).join("") || `<tr><td colspan="${L.length + 1}">Chưa có ngày nào.</td></tr>`}</tbody></table></div><p class="note" style="margin-top:10px">Xem link từng bài và bấm Đạt, Làm lại ở mục <a href="#bao-cao">Duyệt báo cáo</a>.</p></div>`;
   return hd + (BCLOI ? `<div class="warn">${esc(BCLOI)}. Đang xem số tải lần trước.</div>` : "") + '<style>.tq th,.tq td,.tq .tag{white-space:normal}.tq td.l{min-width:110px}</style>' + `<p class="note">Số lấy thẳng từ báo cáo nhân viên gửi${luc ? `, cập nhật lúc ${luc}` : ""}. Trang tự tải lại mỗi ${TQ_PHUT} phút khi đang mở.</p>` + homNay + thang + ngay;
 }
@@ -428,8 +428,8 @@ function tqCsv(ky) {
   const L = tqSo(ky), o = (v) => { const x = typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? "'" + v : String(v ?? ""); return /[",\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
   const A = [["Tháng", "Nhân viên", "Báo cáo đúng hạn", "Phải nộp tới nay", "Phải nộp cả tháng", "Bộ ảnh đạt", "Mục tiêu bộ ảnh", "Video hàng hóa", "Video hài cả nhóm", "Mục tiêu video hài", "Hoàn thành kế hoạch tuần %", "Thưởng ý tưởng", "Bài bị loại", "Chờ duyệt", "KPI tạm tính", "Tổng thu nhập tạm tính"],
     ...L.map((x) => [ky, x.e.ten, x.bc, x.bcToi, x.bcPhai, x.anh, x.anhMt ?? "", x.vh, x.hai, x.haiMt ?? "", x.kh, x.yt, x.sai, x.cho, x.kpi ?? "", x.tong ?? ""]),
-    [], ["Ngày", "Nhân viên", "Báo cáo", "Bộ ảnh", "Video hàng hóa", "Video hài", "Việc khác"],
-    ...L.flatMap((x) => x.ngay.map((d) => [MKT.dmy(d.d), x.e.ten, d.tt, d.anh, d.vh, d.hai, d.k]))];
+    [], ["Ngày", "Nhân viên", "Báo cáo", "Bộ ảnh", "Video hàng hóa", "Video hài", "Video đã edit", "Việc khác"],
+    ...L.flatMap((x) => x.ngay.map((d) => [MKT.dmy(d.d), x.e.ten, d.tt, d.anh, d.vh, d.hai, d.ed, d.k]))];
   return "\ufeff" + A.map((d) => d.map(o).join(",")).join("\r\n") + "\r\n";
 }
 setInterval(() => { if (S && !document.hidden && !D.open && (page() === "tong-quan-mkt" || page() === "bao-cao")) taiBC(); }, TQ_PHUT * 60000);

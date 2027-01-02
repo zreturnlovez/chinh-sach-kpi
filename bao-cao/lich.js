@@ -6,7 +6,7 @@ const MKT = (() => {
   // Mức có thể đổi nhanh
   const M = { gioBC: "18:00", gioKH: "09:00", videoMoiNgay: 3, soTam: 5, thuVideo: 5, muc: { de: 0, vua: 100000, kho: 200000 } };
   const LE = ["2027-01-01", "2027-04-30", "2027-05-01", "2027-09-02"]; // nghỉ lễ cố định, giám đốc bật tắt được từng ngày
-  const LOAI = { anh: "Bộ ảnh", vh: "Video hàng hóa", hai: "Video kịch hài", k: "Việc khác" };
+  const LOAI = { anh: "Bộ ảnh", vh: "Video hàng hóa", hai: "Video kịch hài", ed: "Video đã edit", k: "Việc khác" };
   const TAM = ["Ảnh chính nền sạch", "Bao bì, thông tin trên nhãn", "Quy cách thùng, kích thước", "Đang sử dụng", "Có giá hoặc điểm nổi bật"];
   const te = new TextEncoder(), td = new TextDecoder();
   const ub = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), b64 = (u) => btoa(String.fromCharCode(...new Uint8Array(u)));
@@ -41,6 +41,8 @@ const MKT = (() => {
   const thuT = (d) => ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"][thu(d)];
   function chuanLink(u) { try { const x = new URL(String(u).trim()); if (!/^https?:$/.test(x.protocol) || !x.hostname.includes(".")) return null; for (const k of [...x.searchParams.keys()]) if (/^(utm_|fbclid|mibextid|igsh|si$|_t$|_r$|rdid|share_url|is_from_webapp|sender_device|usp$)/.test(k)) x.searchParams.delete(k); x.hash = ""; return x.href; } catch { return null; } }
   const soLink = (u) => { const c = chuanLink(u); return c && c.replace(/^https?:\/\/(www\.|m\.|web\.)?/, "").replace(/\/(?=\?|$)/, ""); };
+  // "Video đã edit" chỉ ghi nhận công việc, không tính tiền. Cùng một link, sau khi đăng vẫn nộp được ở mục video, nên không xét trùng chéo
+  const maLink = (x) => { const s = soLink(x.u); return s && (x.l === "ed" ? "ed " : "") + s; };
   const nghiCua = (rows) => { const o = {}; for (const r of rows) if (r.gd && r.t === "n") o[r.ngay] = !!r.co; return (d) => o[d] ?? (thu(d) === 0 || LE.includes(d)); };
   const lamTuan = (t, nghi) => [0, 1, 2, 3, 4, 5, 6].map((i) => cong(t, i)).filter((d) => !nghi(d));
   const kip = (iso, ngay, gio) => vn(iso).slice(0, 16) < ngay + " " + gio || vn(iso).slice(0, 16) === ngay + " " + gio;
@@ -58,10 +60,10 @@ const MKT = (() => {
         if (r.t === "bc") { const b = p.bc[ng] ||= { luc: r.luc, gc: [] }; if (r.gc) b.gc.push(String(r.gc)); for (const x of r.it || []) if (x.id && !co.has(x.id) && LOAI[x.l] && soLink(x.u)) { co.add(x.id); const it = { ...x, ma, ng, luc: r.luc, qd: p.qd[x.id]?.kq || null, ghi: p.qd[x.id]?.ghi || "" }; p.it.push(it); moi.push(it); } }
       } }
     // Link trùng (kể cả giữa hai bạn): chỉ tính lần nộp đầu, trừ khi lần đầu bị trả lại
-    moi.sort((a, b) => a.luc < b.luc ? -1 : 1); for (const x of moi) { const s = soLink(x.u); if (thay.has(s)) x.trung = thay.get(s); else if (x.qd !== "lai" && x.qd !== "loai") thay.set(s, x); }
+    moi.sort((a, b) => a.luc < b.luc ? -1 : 1); for (const x of moi) { const s = maLink(x); if (thay.has(s)) x.trung = thay.get(s); else if (x.qd !== "lai" && x.qd !== "loai") thay.set(s, x); }
     return P;
   }
-  const tinhDuoc = (x) => !x.trung && x.qd !== "lai" && x.qd !== "loai" && (x.qd === "dat" || x.l === "vh" || x.l === "k");
+  const tinhDuoc = (x) => !x.trung && x.qd !== "lai" && x.qd !== "loai" && (x.qd === "dat" || x.l === "vh" || x.l === "ed" || x.l === "k");
   function tuanCua(p, t, nay) { // kế hoạch và kết quả một tuần
     const lam = lamTuan(t, p.nghi), kh = p.kh[t], san = lam.length * M.videoMoiNgay; if (!lam.length) return { t, nghi: true };
     const kipKH = !!kh && kip(kh.luc, lam[0], M.gioKH), I = p.it.filter((x) => tuanOf(x.ng) === t), d = (kh?.d || []).map((k, i) => ({ ...k, lam: I.filter((x) => (x.l === "vh" ? "v" : x.l) === k.k && +x.kh === i && x.kh !== null && x.kh !== "" && tinhDuoc(x)).length }));
@@ -92,6 +94,6 @@ const MKT = (() => {
   }
   const bam = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   const thuVideo = (p, t) => p.it.filter((x) => x.l === "vh" && !x.trung && tuanOf(x.ng) === t).sort((a, b) => bam(a.id + t) - bam(b.id + t)).slice(0, M.thuVideo);
-  return { M, LOAI, TAM, idNV, khoaNV, khoaGD, gui, tai, gom, thang, tuanCua, cho, thuVideo, tinhDuoc, tienYT, chuanLink, soLink, tuanOf, ngayOf, gioOf, cong, dmy, thuT, lamTuan, kip, mo, ub, b64 };
+  return { M, LOAI, TAM, idNV, khoaNV, khoaGD, gui, tai, gom, thang, tuanCua, cho, thuVideo, tinhDuoc, tienYT, chuanLink, soLink, maLink, tuanOf, ngayOf, gioOf, cong, dmy, thuT, lamTuan, kip, mo, ub, b64 };
 })();
 if (typeof module !== "undefined") module.exports = MKT;
